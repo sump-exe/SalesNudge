@@ -227,17 +227,39 @@ $csrfToken = $_SESSION['manager_csrf_token'];
 </head>
 <body>
     <?php $navActive = 'analytics'; require __DIR__ . '/_nav.php'; ?>
-    <main class="container py-5">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-            <div>
-                <a href="index.php" class="link-secondary text-decoration-none">&larr; Sales Summary</a>
-                <h1 class="h2 mt-2 mb-0">Sales Analytics</h1>
+    <main class="container analytics-page py-4 py-lg-5">
+        <section class="analytics-hero mb-4 mb-lg-5" aria-labelledby="analytics-page-heading">
+            <div class="analytics-hero-copy">
+                <span class="analytics-eyebrow">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/></svg>
+                    Your business at a glance
+                </span>
+                <h1 id="analytics-page-heading">Sales Analytics</h1>
+                <p>Make every day count. Explore your sales performance, discover your bestsellers, and plan what’s next.</p>
+                <a href="index.php" class="analytics-back-link">
+                    <span aria-hidden="true">&larr;</span> Back to sales summary
+                </a>
             </div>
-        </div>
+            <svg class="analytics-hero-art" viewBox="0 0 280 205" role="img" aria-label="Illustration of growing sales shown in a chart">
+                <title>Growing sales illustration</title>
+                <circle cx="142" cy="100" r="87" fill="#F9E6C9"/>
+                <circle cx="142" cy="100" r="68" fill="#FFF9F0"/>
+                <rect x="69" y="52" width="143" height="100" rx="13" fill="#fff" stroke="#EAD7BD" stroke-width="2"/>
+                <path d="M87 129h107" stroke="#EAD7BD" stroke-width="2" stroke-linecap="round"/>
+                <path d="M92 121V99h17v22M121 121V84h17v37M150 121V69h17v52M179 121V91h8v30" fill="#E9A23B"/>
+                <path d="m89 91 29-13 25 4 38-25" fill="none" stroke="#9E2A1F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="m172 56 10 1-3 10" fill="none" stroke="#9E2A1F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="90" cy="48" r="13" fill="#7B1E12"/>
+                <path d="m84 48 4 4 8-9" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="207" cy="142" r="15" fill="#E9A23B"/>
+                <path d="M207 134v16m-5-11h7a3 3 0 0 1 0 6h-5a3 3 0 0 0 0 6h8" fill="none" stroke="#5E160D" stroke-width="2" stroke-linecap="round"/>
+                <path d="M52 119c-7 0-11-4-11-10 0-5 4-9 9-10 2-9 10-15 19-14" fill="none" stroke="#E9A23B" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+                <path d="M218 44h10m-5-5v10" stroke="#9E2A1F" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+            </svg>
+        </section>
 
-        <section class="card mb-4" aria-label="Analytics reporting period">
-            <div class="card-body">
-                <form method="GET" class="row g-2 align-items-end">
+        <section class="analytics-toolbar mb-4" aria-label="Analytics reporting period">
+            <form method="GET" class="row g-3 align-items-end">
                     <div class="col-12 col-sm-6 col-md-4">
                         <label for="analytics-period" class="form-label">Reporting period</label>
                         <select id="analytics-period" name="period" class="form-select">
@@ -253,54 +275,68 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                         <?= analyticsEscape($today->modify("-{$periodDaysMinusOne} days")->format('M j, Y')) ?>
                         through <?= analyticsEscape($today->format('M j, Y')) ?>
                     </p>
-                </form>
-            </div>
+            </form>
         </section>
 
         <?php if ($error !== ''): ?>
             <div class="alert alert-danger" role="alert"><?= analyticsEscape($error) ?></div>
         <?php else: ?>
-            <div class="row g-3 mb-4">
+            <div class="row analytics-row g-3 mb-4">
                 <div class="col-12 col-sm-6 col-xl-3">
-                    <section class="card h-100">
+                    <section class="analytics-stat analytics-stat-revenue">
                         <div class="card-body">
-                            <h2 class="h6 text-secondary">Total Revenue</h2>
-                            <p class="h3 mb-1">₱<?= analyticsMoney($revenue) ?></p>
+                            <div class="analytics-stat-top">
+                                <h2>Total Revenue</h2>
+                                <span class="analytics-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2v20m5-15H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+                            </div>
+                            <p class="h3">₱<?= analyticsMoney($revenue) ?></p>
                             <p class="small text-secondary mb-0"><?= analyticsEscape($comparisonText) ?></p>
                         </div>
                     </section>
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
-                    <section class="card h-100">
+                    <section class="analytics-stat analytics-stat-sales">
                         <div class="card-body">
-                            <h2 class="h6 text-secondary">Completed Sales</h2>
+                            <div class="analytics-stat-top">
+                                <h2>Completed Sales</h2>
+                                <span class="analytics-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/><path d="M16 6h4v4"/></svg></span>
+                            </div>
                             <p class="h3 mb-0"><?= number_format($saleCount) ?></p>
                         </div>
                     </section>
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
-                    <section class="card h-100">
+                    <section class="analytics-stat analytics-stat-average">
                         <div class="card-body">
-                            <h2 class="h6 text-secondary">Average Sale</h2>
+                            <div class="analytics-stat-top">
+                                <h2>Average Sale</h2>
+                                <span class="analytics-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5m0 14h16"/><path d="m7 15 4-4 3 3 6-7"/><circle cx="20" cy="7" r="1"/></svg></span>
+                            </div>
                             <p class="h3 mb-0">₱<?= analyticsMoney($averageSale) ?></p>
                         </div>
                     </section>
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
-                    <section class="card h-100">
+                    <section class="analytics-stat analytics-stat-items">
                         <div class="card-body">
-                            <h2 class="h6 text-secondary">Items Sold</h2>
+                            <div class="analytics-stat-top">
+                                <h2>Items Sold</h2>
+                                <span class="analytics-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v9"/><path d="m8 5.2 8 4.6"/></svg></span>
+                            </div>
                             <p class="h3 mb-0"><?= number_format($unitsSold) ?></p>
                         </div>
                     </section>
                 </div>
             </div>
 
-            <section class="card mb-4" aria-labelledby="sales-forecast-heading">
+            <section class="card analytics-panel mb-4" aria-labelledby="sales-forecast-heading">
                 <div class="card-body">
                     <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
                         <div>
-                            <h2 id="sales-forecast-heading" class="h4 mb-1">7-Day Sales Forecast</h2>
+                            <h2 id="sales-forecast-heading" class="h4 mb-1 analytics-section-title">
+                                <span class="analytics-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/><path d="M16 6h4v4"/></svg></span>
+                                7-Day Sales Forecast
+                            </h2>
                             <p class="text-secondary mb-0">Estimates use the average for each weekday over the previous 8 complete weeks.</p>
                         </div>
                         <?php if ($latestForecastSaleDate !== null): ?>
@@ -354,11 +390,14 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                 </div>
             </section>
 
-            <section class="card mb-4" aria-labelledby="daily-trend-heading">
+            <section class="card analytics-panel mb-4" aria-labelledby="daily-trend-heading">
                 <div class="card-body">
                     <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
                         <div>
-                            <h2 id="daily-trend-heading" class="h4 mb-1">Daily Revenue Trend</h2>
+                            <h2 id="daily-trend-heading" class="h4 mb-1 analytics-section-title">
+                                <span class="analytics-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5m0 14h16"/><path d="M7 15v-4m4 4V8m4 7v-6m4 6V5"/></svg></span>
+                                Daily Revenue Trend
+                            </h2>
                             <p class="text-secondary mb-0">Sales revenue by day, including days with no sales.</p>
                         </div>
                         <span class="small text-secondary">Peak: ₱<?= analyticsMoney($maxRevenue) ?></span>
@@ -372,7 +411,7 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                                 ?>
                                 <div class="analytics-chart-column" title="<?= analyticsEscape($day['date']->format('M j, Y')) ?>: ₱<?= analyticsMoney($day['revenue']) ?> revenue, <?= number_format($day['sale_count']) ?> sales">
                                     <div class="analytics-chart-plot">
-                                        <div class="analytics-chart-bar" style="height: <?= $barHeight ?>%" aria-hidden="true"></div>
+                                        <div class="analytics-chart-bar" style="height: <?= $barHeight ?>%; animation-delay: <?= min($index * 0.025, 0.6) ?>s" aria-hidden="true"></div>
                                     </div>
                                     <span class="analytics-chart-label"><?= $showDateLabel ? analyticsEscape($day['date']->format('M j')) : '&nbsp;' ?></span>
                                 </div>
@@ -389,60 +428,74 @@ $csrfToken = $_SESSION['manager_csrf_token'];
 
             <div class="row g-4">
                 <div class="col-12 col-xl-7">
-                    <section aria-labelledby="top-items-heading">
-                        <h2 id="top-items-heading" class="h4 mb-3">Top Items by Revenue</h2>
-                        <div class="table-responsive">
-                            <table class="table table-striped align-middle">
-                                <thead class="table-dark">
-                                    <tr>
-                                        <th scope="col">Item</th>
-                                        <th scope="col" class="text-end">Units Sold</th>
-                                        <th scope="col" class="text-end">Revenue</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php if ($topItems === []): ?>
-                                        <tr><td colspan="3" class="text-center">No item sales in this period.</td></tr>
-                                    <?php else: ?>
-                                        <?php foreach ($topItems as $item): ?>
+                    <section class="card analytics-panel h-100" aria-labelledby="top-items-heading">
+                        <div class="card-body">
+                            <h2 id="top-items-heading" class="h4 mb-3 analytics-section-title">
+                                <span class="analytics-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v9"/></svg></span>
+                                Top Items by Revenue
+                            </h2>
+                            <div class="analytics-data-table">
+                                <div class="table-responsive">
+                                    <table class="table table-striped align-middle">
+                                        <thead class="table-dark">
                                             <tr>
-                                                <td><?= analyticsEscape($item['item_name']) ?></td>
-                                                <td class="text-end"><?= number_format((int) $item['quantity_sold']) ?></td>
-                                                <td class="text-end">₱<?= analyticsMoney($item['income']) ?></td>
+                                                <th scope="col">Item</th>
+                                                <th scope="col" class="text-end">Units Sold</th>
+                                                <th scope="col" class="text-end">Revenue</th>
                                             </tr>
-                                        <?php endforeach; ?>
-                                    <?php endif; ?>
-                                </tbody>
-                            </table>
+                                        </thead>
+                                        <tbody>
+                                            <?php if ($topItems === []): ?>
+                                                <tr><td colspan="3" class="text-center">No item sales in this period.</td></tr>
+                                            <?php else: ?>
+                                                <?php foreach ($topItems as $item): ?>
+                                                    <tr>
+                                                        <td><?= analyticsEscape($item['item_name']) ?></td>
+                                                        <td class="text-end"><?= number_format((int) $item['quantity_sold']) ?></td>
+                                                        <td class="text-end">₱<?= analyticsMoney($item['income']) ?></td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
                     </section>
                 </div>
                 <div class="col-12 col-xl-5">
-                    <section aria-labelledby="cashier-performance-heading">
-                        <h2 id="cashier-performance-heading" class="h4 mb-3">Sales by Cashier</h2>
-                        <div class="table-responsive">
-                            <table class="table table-striped align-middle">
-                                <thead class="table-dark">
-                                    <tr>
-                                        <th scope="col">Cashier</th>
-                                        <th scope="col" class="text-end">Sales</th>
-                                        <th scope="col" class="text-end">Revenue</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php if ($cashierSales === []): ?>
-                                        <tr><td colspan="3" class="text-center">No cashier sales in this period.</td></tr>
-                                    <?php else: ?>
-                                        <?php foreach ($cashierSales as $cashier): ?>
+                    <section class="card analytics-panel h-100" aria-labelledby="cashier-performance-heading">
+                        <div class="card-body">
+                            <h2 id="cashier-performance-heading" class="h4 mb-3 analytics-section-title">
+                                <span class="analytics-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3Zm13-9a3 3 0 1 0-2-5.2M17 14a5 5 0 0 1 4 4.9v1h-3"/></svg></span>
+                                Sales by Cashier
+                            </h2>
+                            <div class="analytics-data-table">
+                                <div class="table-responsive">
+                                    <table class="table table-striped align-middle">
+                                        <thead class="table-dark">
                                             <tr>
-                                                <td><?= analyticsEscape($cashier['cashier_username']) ?></td>
-                                                <td class="text-end"><?= number_format((int) $cashier['sale_count']) ?></td>
-                                                <td class="text-end">₱<?= analyticsMoney($cashier['revenue']) ?></td>
+                                                <th scope="col">Cashier</th>
+                                                <th scope="col" class="text-end">Sales</th>
+                                                <th scope="col" class="text-end">Revenue</th>
                                             </tr>
-                                        <?php endforeach; ?>
-                                    <?php endif; ?>
-                                </tbody>
-                            </table>
+                                        </thead>
+                                        <tbody>
+                                            <?php if ($cashierSales === []): ?>
+                                                <tr><td colspan="3" class="text-center">No cashier sales in this period.</td></tr>
+                                            <?php else: ?>
+                                                <?php foreach ($cashierSales as $cashier): ?>
+                                                    <tr>
+                                                        <td><?= analyticsEscape($cashier['cashier_username']) ?></td>
+                                                        <td class="text-end"><?= number_format((int) $cashier['sale_count']) ?></td>
+                                                        <td class="text-end">₱<?= analyticsMoney($cashier['revenue']) ?></td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
                     </section>
                 </div>
