@@ -1,6 +1,6 @@
 <?php
 
-$servername = "srv1235.hstgr.io";
+$servername = "localhost";
 $username = "u489314373_sump";
 $password = "sumpyDumpy!7";
 $dbname = "u489314373_tansiocodb";
