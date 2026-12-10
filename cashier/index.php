@@ -224,7 +224,7 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
         <div class="container">
             <span class="navbar-brand fw-semibold">Point of Sale</span>
             <div class="d-flex align-items-center gap-3">
-                <span class="text-secondary">Cashier: <?= posEscape((string) ($_SESSION['username'] ?? '')) ?></span>
+                <span class="text-secondary"><?= posEscape((string) ($_SESSION['username'] ?? '')) ?></span>
                 <form method="POST" class="m-0">
                     <input type="hidden" name="csrf_token" value="<?= posEscape($csrfToken) ?>">
                     <input type="hidden" name="action" value="logout">

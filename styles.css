@@ -265,6 +265,7 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
 
     .sn-navbar .navbar-collapse {
         flex-basis: 100%;
+        flex-direction: column;
         align-items: stretch;
         padding-top: .5rem;
     }
@@ -276,6 +277,8 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
 
     .sn-navbar .navbar-collapse > .navbar-nav {
         width: 100%;
+        flex-direction: column;
+        align-items: stretch;
         margin-right: 0 !important;
         margin-bottom: .5rem !important;
     }
