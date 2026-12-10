@@ -218,121 +218,6 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../styles.css">
     <title>Point of Sale</title>
-    <style>
-        body { background: #f5f7fb; }
-        .product-card { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
-        .product-card:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1rem #00000014; }
-        .cart-panel { position: sticky; top: 1rem; }
-        .cart-item-name { min-width: 0; overflow-wrap: anywhere; }
-        @media print {
-            body * { visibility: hidden; }
-            #receipt, #receipt * { visibility: visible; }
-            #receipt { position: absolute; inset: 0; width: 100%; }
-            .no-print { display: none !important; }
-        }
-
-        /* ===== MOBILE LANG. Desktop (992px pataas) ay walang binago ===== */
-        /* Itinatago sa desktop ang mga bagong element (cart bar, backdrop, close button) */
-        .cart-bar, .cart-backdrop, .cart-close { display: none; }
-
-        /* Phone at tablet: nasa ibaba ng menu ang cart kaya gagawin itong bottom sheet */
-        @media (max-width: 991.98px) {
-            /* Para hindi matakpan ng cart bar ang mga huling item sa menu */
-            #checkout-form { padding-bottom: 5.5rem; }
-            .navbar .btn { min-height: 2.75rem; white-space: nowrap; }
-            .product-card:hover { transform: none; box-shadow: none; }
-            .product-card:active { transform: scale(.97); }
-
-            /* Ang dating .cart-panel mismo ang bottom sheet, pareho pa rin ang laman */
-            .cart-panel {
-                position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 1060;
-                max-width: 40rem; margin: 0 auto;
-                max-height: 90vh; max-height: 90dvh;
-                display: flex; flex-direction: column;
-                border-radius: 1rem 1rem 0 0;
-                box-shadow: 0 -.5rem 1.5rem #00000040;
-                transform: translateY(105%); visibility: hidden;
-                transition: transform .25s ease, visibility 0s linear .25s;
-            }
-            .cart-panel.open { transform: none; visibility: visible; transition: transform .25s ease; }
-            .cart-panel .card-header { flex: 0 0 auto; border-radius: 1rem 1rem 0 0; }
-            .cart-panel .card-body {
-                flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
-                overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(1rem + env(safe-area-inset-bottom));
-            }
-            .cart-panel .card-body > * { flex: 0 0 auto; }
-            /* Ang listahan ng items lang ang nag-i-scroll. Laging kita ang total, bayad at Complete Sale */
-            #cart-items { flex: 1 1 auto; min-height: 5.5rem; overflow-y: auto; }
-            /* Maikling screen (maliit na phone o naka-landscape): siksik na espasyo para mas maraming items ang kita */
-            @media (max-height: 600px) {
-                .cart-panel .card-header { padding-top: .35rem !important; padding-bottom: .35rem !important; }
-                .cart-panel .card-body { padding: .5rem 1rem calc(.5rem + env(safe-area-inset-bottom)); }
-                .cart-panel hr { margin: .35rem 0; }
-                .cart-panel .card-body .mb-3 { margin-bottom: .4rem !important; }
-                .cart-panel .form-label { margin-bottom: .15rem; }
-                #amount-paid { min-height: 2.75rem; }
-                #checkout-button { min-height: 2.9rem; }
-                #cart-items { min-height: 3.5rem; }
-            }
-            /* Phone na naka-landscape: halos buong taas ang sheet */
-            @media (max-height: 480px) and (orientation: landscape) {
-                .cart-panel { max-height: 100vh; max-height: 100dvh; border-radius: .75rem .75rem 0 0; }
-            }
-
-            /* Pangalan sa taas, quantity at amount sa baba, para hindi sumikip */
-            #cart-items > div { flex-wrap: wrap; }
-            #cart-items .cart-item-name { flex: 1 1 100%; }
-            #cart-items > div > strong { margin-left: auto; }
-
-            /* Mas malalaking button para madaling pindutin */
-            .cart-panel .btn-group-sm > .btn { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.15rem; }
-            /* Ang bilang ng quantity (naka-disable na button) ay dapat madaling mabasa */
-            .cart-panel .btn-group-sm > .btn.disabled { opacity: 1; color: var(--tr-text, #2B1D16); font-weight: 600; }
-            .cart-panel .card-header .btn { min-height: 2.75rem; }
-            #amount-paid { min-height: 3rem; font-size: 1.15rem; }
-            #checkout-button { min-height: 3.25rem; font-size: 1.1rem; }
-
-            /* Floating cart bar sa ibaba: bilang ng items at total */
-            .cart-bar {
-                display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040;
-                padding: .75rem .75rem calc(.75rem + env(safe-area-inset-bottom));
-                pointer-events: none;
-            }
-            .cart-bar[hidden] { display: none; }
-            .cart-bar button {
-                pointer-events: auto; display: flex; align-items: center; gap: .75rem;
-                width: 100%; max-width: 40rem; margin: 0 auto; min-height: 3.5rem;
-                border: 0; border-radius: .9rem; padding: .5rem 1rem;
-                background: var(--tr-maroon, #7B1E12); color: #fff; font-weight: 600;
-                box-shadow: 0 .5rem 1.25rem #2b161659;
-            }
-            .cart-bar button:active { background: var(--tr-maroon-dark, #5E160D); }
-            .cart-bar-count { min-width: 1.9rem; height: 1.9rem; line-height: 1.9rem; text-align: center; border-radius: 50%; background: var(--tr-gold, #E9A23B); color: var(--tr-text, #2B1D16); }
-            .cart-bar-label { flex: 1; text-align: left; }
-
-            .cart-backdrop {
-                display: block; position: fixed; inset: 0; z-index: 1050; background: #2b1d168c;
-                opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s linear .25s;
-            }
-            .cart-backdrop.show { opacity: 1; visibility: visible; transition: opacity .25s ease; }
-            .cart-close { display: inline-block; }
-            body.cart-open { overflow: hidden; }
-        }
-
-        /* Maliit na phone: siksik na header at buong lapad na search */
-        @media (max-width: 575.98px) {
-            .navbar { padding-top: .35rem; padding-bottom: .35rem; }
-            .navbar > .container { flex-wrap: nowrap; gap: .5rem; }
-            .navbar-brand { font-size: 1.05rem; margin-right: 0; white-space: nowrap; }
-            .navbar .gap-3 { gap: .5rem !important; min-width: 0; }
-            .navbar .text-secondary { min-width: 0; max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
-            #product-search { flex: 1 1 auto; max-width: none !important; margin-left: .75rem; }
-            .product-card .card-body { padding: .75rem; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .cart-panel, .cart-backdrop { transition: none !important; }
-        }
-    </style>
 </head>
 <body>
     <nav class="navbar bg-white border-bottom">
@@ -372,14 +257,14 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
                                     <tr>
                                         <td><?= posEscape($item['name']) ?></td>
                                         <td><?= (int) $item['quantity'] ?></td>
-                                        <td>$<?= posEscape($item['unit_price']) ?></td>
-                                        <td class="text-end">$<?= posEscape($item['line_total']) ?></td>
+                                        <td>&#8369;<?= posEscape($item['unit_price']) ?></td>
+                                        <td class="text-end">&#8369;<?= posEscape($item['line_total']) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
-                    <div class="ms-auto" style="max-width: 18rem;">
+                    <div class="ms-auto cash-payment">
                         <div class="d-flex justify-content-between"><span>Total</span><strong>₱<?= posEscape($receipt['total']) ?></strong></div>
                         <div class="d-flex justify-content-between"><span>Paid</span><span>₱<?= posEscape($receipt['amount_paid']) ?></span></div>
                         <div class="d-flex justify-content-between"><span>Change</span><span>₱<?= posEscape($receipt['change_due']) ?></span></div>
@@ -395,8 +280,8 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
             <div class="row g-4">
                 <section class="col-lg-7" aria-labelledby="menu-heading">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h1 class="h3 mb-0" id="menu-heading">Menu</h1>
-                        <input type="search" class="form-control" id="product-search" placeholder="Search menu" aria-label="Search menu" style="max-width: 16rem;">
+                        <h1 class="h3 mb-0" id="menu-heading" tabindex="-1">Menu</h1>
+                        <input type="search" class="form-control pos-search" id="product-search" placeholder="Search menu" aria-label="Search menu">
                     </div>
                     <?php if ($products === []): ?>
                         <div class="alert alert-info">No menu items are available.</div>
@@ -418,6 +303,10 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
                                     </button>
                                 </div>
                             <?php endforeach; ?>
+                        </div>
+                        <div id="product-search-empty" class="alert alert-light border pos-search-empty d-none mt-3" role="status" aria-live="polite">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.2 4.2"/></svg>
+                            <span>No menu items match your search.</span>
                         </div>
                     <?php endif; ?>
                 </section>
@@ -464,191 +353,6 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
         </form>
     </main>
 
-    <script>
-        const cart = new Map();
-        const productButtons = document.querySelectorAll('[data-product-id]');
-        const cartItems = document.getElementById('cart-items');
-        const emptyCart = document.getElementById('empty-cart');
-        const cartTotal = document.getElementById('cart-total');
-        const amountPaid = document.getElementById('amount-paid');
-        const changeDue = document.getElementById('change-due');
-        const checkoutButton = document.getElementById('checkout-button');
-        const cartData = document.getElementById('cart-data');
-        const cartPanel = document.getElementById('cart-sheet');
-        const cartBar = document.getElementById('cart-bar');
-        const cartOpen = document.getElementById('cart-open');
-        const cartClose = document.getElementById('cart-close');
-        const cartBackdrop = document.getElementById('cart-backdrop');
-        const barCount = document.getElementById('bar-count');
-        const barTotal = document.getElementById('bar-total');
-        const phoneQuery = window.matchMedia('(max-width: 991.98px)');
-
-        function formatMoney(cents) {
-            return '₱' + (cents / 100).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-        }
-
-        function renderCart() {
-            cartItems.replaceChildren();
-            let totalCents = 0;
-
-            for (const [id, item] of cart) {
-                const lineCents = item.priceCents * item.quantity;
-                totalCents += lineCents;
-
-                const row = document.createElement('div');
-                row.className = 'd-flex align-items-center gap-2 py-2 border-bottom';
-
-                const name = document.createElement('div');
-                name.className = 'cart-item-name flex-grow-1';
-                name.textContent = item.name;
-
-                const quantity = document.createElement('div');
-                quantity.className = 'btn-group btn-group-sm';
-
-                const decrease = document.createElement('button');
-                decrease.type = 'button';
-                decrease.className = 'btn btn-outline-secondary';
-                decrease.textContent = '−';
-                decrease.setAttribute('aria-label', 'Decrease ' + item.name);
-                decrease.addEventListener('click', () => {
-                    if (item.quantity <= 1) {
-                        cart.delete(id);
-                    } else {
-                        item.quantity -= 1;
-                    }
-                    renderCart();
-                });
-
-                const count = document.createElement('span');
-                count.className = 'btn btn-outline-secondary disabled';
-                count.textContent = item.quantity;
-
-                const increase = document.createElement('button');
-                increase.type = 'button';
-                increase.className = 'btn btn-outline-secondary';
-                increase.textContent = '+';
-                increase.setAttribute('aria-label', 'Increase ' + item.name);
-                increase.disabled = item.quantity >= 999;
-                increase.addEventListener('click', () => {
-                    if (item.quantity < 999) {
-                        item.quantity += 1;
-                        renderCart();
-                    }
-                });
-
-                quantity.append(decrease, count, increase);
-
-                const lineAmount = document.createElement('strong');
-                lineAmount.className = 'text-nowrap';
-                lineAmount.textContent = formatMoney(lineCents);
-
-                row.append(name, quantity, lineAmount);
-                cartItems.append(row);
-            }
-
-            emptyCart.classList.toggle('d-none', cart.size > 0);
-            cartTotal.textContent = formatMoney(totalCents);
-            const paidCents = Math.round((Number(amountPaid.value) || 0) * 100);
-            changeDue.textContent = formatMoney(Math.max(0, paidCents - totalCents));
-            checkoutButton.disabled = cart.size === 0 || paidCents < totalCents;
-            cartData.value = JSON.stringify(Array.from(cart, ([id, item]) => ({
-                id: Number(id),
-                quantity: item.quantity
-            })));
-
-            // Cart bar sa ibaba (phone lang): bilang ng items at total
-            let itemCount = 0;
-            for (const item of cart.values()) itemCount += item.quantity;
-            barCount.textContent = itemCount;
-            barTotal.textContent = formatMoney(totalCents);
-            cartBar.hidden = cart.size === 0;
-
-            // Kapag naubos ang laman ng order, isara ang sheet
-            if (cart.size === 0) closeCart();
-        }
-
-        // Bottom sheet ng cart (phone lang). Hindi nawawala ang order kapag isinara, nasa cart Map pa rin ito
-        function openCart() {
-            if (!phoneQuery.matches) return;
-            cartPanel.classList.add('open');
-            cartBackdrop.classList.add('show');
-            document.body.classList.add('cart-open');
-            cartPanel.setAttribute('role', 'dialog');
-            cartPanel.setAttribute('aria-modal', 'true');
-            cartPanel.setAttribute('aria-label', 'Current Sale');
-            cartOpen.setAttribute('aria-expanded', 'true');
-            cartClose.focus();
-        }
-
-        function closeCart() {
-            if (!cartPanel.classList.contains('open')) return;
-            cartPanel.classList.remove('open');
-            cartBackdrop.classList.remove('show');
-            document.body.classList.remove('cart-open');
-            cartPanel.removeAttribute('role');
-            cartPanel.removeAttribute('aria-modal');
-            cartPanel.removeAttribute('aria-label');
-            cartOpen.setAttribute('aria-expanded', 'false');
-            if (!cartBar.hidden) cartOpen.focus();
-        }
-
-        productButtons.forEach((button) => {
-            button.addEventListener('click', () => {
-                const id = button.dataset.productId;
-                const priceCents = Math.round(Number(button.dataset.productPrice) * 100);
-                const current = cart.get(id);
-
-                if (current) {
-                    if (current.quantity < 999) current.quantity += 1;
-                } else {
-                    cart.set(id, {
-                        name: button.dataset.productName,
-                        priceCents,
-                        quantity: 1
-                    });
-                }
-                renderCart();
-            });
-        });
-
-        document.getElementById('clear-cart').addEventListener('click', () => {
-            cart.clear();
-            amountPaid.value = '';
-            renderCart();
-        });
-
-        amountPaid.addEventListener('input', renderCart);
-
-        document.getElementById('product-search').addEventListener('input', (event) => {
-            const search = event.target.value.trim().toLowerCase();
-            document.querySelectorAll('.product-column').forEach((column) => {
-                column.classList.toggle('d-none', !column.dataset.search.includes(search));
-            });
-        });
-
-        document.getElementById('checkout-form').addEventListener('submit', (event) => {
-            if (cart.size === 0 || checkoutButton.disabled) {
-                event.preventDefault();
-            }
-        });
-
-        cartOpen.addEventListener('click', openCart);
-        cartClose.addEventListener('click', closeCart);
-        cartBackdrop.addEventListener('click', closeCart);
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') closeCart();
-        });
-
-        // Kapag lumaki ang screen habang bukas ang sheet (hal. ini-rotate), isara ito
-        phoneQuery.addEventListener('change', () => {
-            if (!phoneQuery.matches) closeCart();
-        });
-
-        renderCart();
-    </script>
+    <script src="pos.js"></script>
 </body>
 </html>

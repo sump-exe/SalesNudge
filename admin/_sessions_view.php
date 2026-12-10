@@ -28,11 +28,16 @@ $navActive = 'sessions';
             stays Active until its owner opens a page again. Admin and manager sessions are logged out after 5 minutes without activity.
         </p>
 
+        <div class="session-search mb-3" role="search">
+            <label for="sessions-search" class="form-label">Search recent sessions</label>
+            <input type="search" id="sessions-search" class="form-control" placeholder="Username, role, status, date, or record #" aria-controls="sessions-table-wrap sessions-cards">
+        </div>
+
         <!-- Dito lumalabas ang loading, empty at error messages -->
         <div id="sessions-state" class="alert d-none" role="status" aria-live="polite"></div>
-        <p id="sessions-summary" class="fw-semibold d-none"></p>
+        <p id="sessions-summary" class="fw-semibold d-none" aria-live="polite"></p>
 
-        <div id="sessions-table-wrap" class="table-responsive d-none">
+        <div id="sessions-table-wrap" class="table-responsive d-none d-lg-block">
             <table class="table table-striped table-bordered align-middle mb-0">
                 <thead class="table-dark">
                     <tr>
@@ -49,6 +54,8 @@ $navActive = 'sessions';
                 <tbody id="sessions-body"></tbody>
             </table>
         </div>
+
+        <div id="sessions-cards" class="session-card-list d-none d-lg-none" aria-label="Session records"></div>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>

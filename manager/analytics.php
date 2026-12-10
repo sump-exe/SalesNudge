@@ -89,8 +89,11 @@ if ($error === '') {
                 SUM(items.`line_total`) AS `income`
             FROM `pos_sale_items` AS items
             INNER JOIN `pos_sales` AS sales ON sales.`id` = items.`sale_id`
+            INNER JOIN `menu_items` AS menu ON menu.`id` = items.`menu_item_id`
             WHERE sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
                 AND sales.`created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)
+                AND menu.`category` = 'Main'
+                AND menu.`sub_category` = 'Main'
             GROUP BY items.`menu_item_id`, items.`item_name`
             ORDER BY `income` DESC, `quantity_sold` DESC, items.`item_name` ASC
             LIMIT 10"
@@ -402,7 +405,7 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                         </div>
                         <span class="small text-secondary">Peak: ₱<?= analyticsMoney($maxRevenue) ?></span>
                     </div>
-                    <div class="analytics-chart-scroll">
+                    <div class="analytics-chart-scroll" tabindex="0" role="region" aria-label="Daily revenue chart. Scroll horizontally to view every day.">
                         <div class="analytics-chart" role="img" aria-label="Daily sales revenue over the selected reporting period">
                             <?php foreach ($trend as $index => $day): ?>
                                 <?php
@@ -418,6 +421,30 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                             <?php endforeach; ?>
                         </div>
                     </div>
+                    <details class="analytics-data-disclosure mt-3">
+                        <summary>View daily sales data</summary>
+                        <div class="table-responsive analytics-daily-table-wrap mt-2" tabindex="0" role="region" aria-label="Daily sales data table; scroll horizontally to view every column.">
+                            <table class="table table-sm table-striped align-middle mb-0">
+                                <caption class="visually-hidden">Daily sales count and revenue for the selected <?= $periodDays ?>-day reporting period.</caption>
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th scope="col">Date</th>
+                                        <th scope="col" class="text-end">Sales</th>
+                                        <th scope="col" class="text-end">Revenue (PHP)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($trend as $day): ?>
+                                        <tr>
+                                            <th scope="row"><?= analyticsEscape($day['date']->format('M j, Y')) ?></th>
+                                            <td class="text-end"><?= number_format($day['sale_count']) ?></td>
+                                            <td class="text-end text-nowrap">₱<?= analyticsMoney($day['revenue']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
                     <?php if ($bestDay !== null): ?>
                         <p class="small text-secondary mt-2 mb-0">Highest revenue day: <?= analyticsEscape($bestDay->format('M j, Y')) ?> (₱<?= analyticsMoney($maxRevenue) ?>).</p>
                     <?php else: ?>
@@ -432,7 +459,7 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                         <div class="card-body">
                             <h2 id="top-items-heading" class="h4 mb-3 analytics-section-title">
                                 <span class="analytics-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v9"/></svg></span>
-                                Top Items by Revenue
+                                Top Main Dishes by Revenue
                             </h2>
                             <div class="analytics-data-table">
                                 <div class="table-responsive">

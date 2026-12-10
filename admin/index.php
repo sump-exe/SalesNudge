@@ -104,6 +104,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $usersResult = $conn->query('SELECT `id`, `username`, `role`, `created_at` FROM `users` ORDER BY `id`');
 $users = $usersResult->fetch_all(MYSQLI_ASSOC);
+$currentUsername = is_string($_SESSION['username'] ?? null) ? $_SESSION['username'] : '';
+$currentUserId = null;
+foreach ($users as $listedUser) {
+    if ($listedUser['username'] === $currentUsername) {
+        $currentUserId = (int) $listedUser['id'];
+        break;
+    }
+}
 
 function escapeHtml(string $value): string
 {
@@ -121,10 +129,10 @@ function escapeHtml(string $value): string
     <script src="../_idle_timeout.js" defer></script>
     <title>Admin - User Management</title>
 </head>
-<body>
+<body class="admin-users-page">
     <?php $navActive = 'users'; require __DIR__ . '/_nav.php'; ?>
     <main class="container py-5">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 mb-4">
             <h1 class="h2 mb-0">User Management</h1>
              <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addUserModal">
                 Add New User
@@ -138,7 +146,7 @@ function escapeHtml(string $value): string
             <div class="alert alert-success" role="alert"><?= escapeHtml($success) ?></div>
         <?php endif; ?>
 
-        <div class="table-responsive">
+        <div class="table-responsive d-none d-lg-block">
             <table class="table table-striped table-bordered align-middle">
                 <thead class="table-dark">
                     <tr>
@@ -157,6 +165,7 @@ function escapeHtml(string $value): string
                         </tr>
                     <?php else: ?>
                         <?php foreach ($users as $user): ?>
+                            <?php $isCurrentUser = (int) $user['id'] === $currentUserId; ?>
                             <tr>
                                 <td><?= (int) $user['id'] ?></td>
                                 <td><?= escapeHtml($user['username']) ?></td>
@@ -173,20 +182,59 @@ function escapeHtml(string $value): string
                                         data-username="<?= escapeHtml($user['username']) ?>"
                                         data-role="<?= escapeHtml($user['role']) ?>"
                                     >Edit</button>
-                                    <button
-                                        type="button"
-                                        class="btn btn-danger btn-sm"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#deleteUserModal"
-                                        data-user-id="<?= (int) $user['id'] ?>"
-                                        data-username="<?= escapeHtml($user['username']) ?>"
-                                    >Delete</button>
+                                    <?php if ($isCurrentUser): ?>
+                                        <button type="button" class="btn btn-danger btn-sm" disabled aria-describedby="self-delete-note-<?= (int) $user['id'] ?>">Delete</button>
+                                        <span id="self-delete-note-<?= (int) $user['id'] ?>" class="small text-secondary ms-1">Current account</span>
+                                    <?php else: ?>
+                                        <button
+                                            type="button"
+                                            class="btn btn-danger btn-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#deleteUserModal"
+                                            data-user-id="<?= (int) $user['id'] ?>"
+                                            data-username="<?= escapeHtml($user['username']) ?>"
+                                        >Delete</button>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </tbody>
             </table>
+        </div>
+
+        <div class="admin-user-cards d-lg-none">
+            <?php if ($users === []): ?>
+                <div class="alert alert-secondary mb-0">No users found.</div>
+            <?php else: ?>
+                <?php foreach ($users as $user): ?>
+                    <?php $isCurrentUser = (int) $user['id'] === $currentUserId; ?>
+                    <article class="card admin-user-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                                <div class="min-w-0">
+                                    <h2 class="h5 text-break mb-1"><?= escapeHtml($user['username']) ?></h2>
+                                    <span class="badge text-bg-light">User #<?= (int) $user['id'] ?></span>
+                                </div>
+                                <span class="badge sn-role-<?= escapeHtml($user['role']) ?>"><?= escapeHtml($user['role']) ?></span>
+                            </div>
+                            <dl class="admin-user-meta mb-3">
+                                <dt>Created</dt>
+                                <dd class="mb-0 text-break"><?= escapeHtml($user['created_at']) ?></dd>
+                            </dl>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editUserModal" data-user-id="<?= (int) $user['id'] ?>" data-username="<?= escapeHtml($user['username']) ?>" data-role="<?= escapeHtml($user['role']) ?>">Edit</button>
+                                <?php if ($isCurrentUser): ?>
+                                    <button type="button" class="btn btn-danger btn-sm" disabled aria-describedby="self-delete-card-note-<?= (int) $user['id'] ?>">Delete</button>
+                                    <span id="self-delete-card-note-<?= (int) $user['id'] ?>" class="small text-secondary align-self-center">Current account</span>
+                                <?php else: ?>
+                                    <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteUserModal" data-user-id="<?= (int) $user['id'] ?>" data-username="<?= escapeHtml($user['username']) ?>">Delete</button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
     </main>
 

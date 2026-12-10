@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$itemsResult = $conn->query('SELECT `id`, `name`, `price`, `is_available` FROM `menu_items` ORDER BY `name`');
+$itemsResult = $conn->query('SELECT `id`, `name`, `price`, `category`, `sub_category`, `is_available` FROM `menu_items` ORDER BY `name`');
 $items = $itemsResult->fetch_all(MYSQLI_ASSOC);
 ?>
 <!DOCTYPE html>
@@ -89,7 +89,7 @@ $items = $itemsResult->fetch_all(MYSQLI_ASSOC);
     <script src="../_idle_timeout.js" defer></script>
     <title>Manager | Menu Items</title>
 </head>
-<body>
+<body class="manager-menu-page">
     <?php $navActive = 'menu'; require __DIR__ . '/_nav.php'; ?>
     <main class="container py-5">
         <div class="d-flex justify-content-between align-items-center mb-4">
@@ -103,11 +103,20 @@ $items = $itemsResult->fetch_all(MYSQLI_ASSOC);
             <div class="alert alert-success" role="alert"><?= managerMenuEscape($success) ?></div>
         <?php endif; ?>
 
-        <div class="table-responsive">
-            <table class="table table-striped table-bordered align-middle">
+        <?php if ($items !== []): ?>
+            <div class="manager-menu-search mb-3" role="search">
+                <label for="menu-item-search" class="form-label">Search menu items</label>
+                <input type="search" id="menu-item-search" class="form-control" placeholder="Name, category, or availability" aria-controls="manager-menu-table manager-menu-cards">
+            </div>
+        <?php endif; ?>
+
+        <div class="table-responsive d-none d-lg-block">
+            <table class="table table-striped table-bordered align-middle" id="manager-menu-table">
                 <thead class="table-dark">
                     <tr>
                         <th scope="col">Item Name</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Subcategory</th>
                         <th scope="col">Price (PHP)</th>
                         <th scope="col">Availability</th>
                         <th scope="col">Actions</th>
@@ -116,12 +125,15 @@ $items = $itemsResult->fetch_all(MYSQLI_ASSOC);
                 <tbody>
                     <?php if ($items === []): ?>
                         <tr>
-                            <td colspan="4" class="text-center">No menu items found.</td>
+                            <td colspan="6" class="text-center">No menu items found.</td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($items as $item): ?>
-                            <tr>
+                            <?php $availabilityLabel = (int) $item['is_available'] === 1 ? 'Available' : 'Unavailable'; ?>
+                            <tr data-menu-search="<?= managerMenuEscape($item['name'] . ' ' . $item['category'] . ' ' . ($item['sub_category'] ?? '') . ' ' . $availabilityLabel) ?>">
                                 <td><?= managerMenuEscape($item['name']) ?></td>
+                                <td><?= managerMenuEscape($item['category']) ?></td>
+                                <td><?= $item['sub_category'] === null ? '—' : managerMenuEscape($item['sub_category']) ?></td>
                                 <td>₱<?= managerMenuEscape(number_format((float) $item['price'], 2)) ?></td>
                                 <td>
                                     <?php if ((int) $item['is_available'] === 1): ?>
@@ -156,10 +168,44 @@ $items = $itemsResult->fetch_all(MYSQLI_ASSOC);
                 </tbody>
             </table>
         </div>
+
+        <div class="manager-menu-cards d-lg-none" id="manager-menu-cards">
+            <?php if ($items === []): ?>
+                <div class="alert alert-secondary mb-0">No menu items found.</div>
+            <?php else: ?>
+                <?php foreach ($items as $item): ?>
+                    <?php $availabilityLabel = (int) $item['is_available'] === 1 ? 'Available' : 'Unavailable'; ?>
+                    <article class="card manager-menu-card" data-menu-search="<?= managerMenuEscape($item['name'] . ' ' . $item['category'] . ' ' . ($item['sub_category'] ?? '') . ' ' . $availabilityLabel) ?>">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                                <h2 class="h5 text-break mb-0"><?= managerMenuEscape($item['name']) ?></h2>
+                                <?php if ((int) $item['is_available'] === 1): ?>
+                                    <span class="badge bg-success">Available</span>
+                                <?php else: ?>
+                                    <span class="badge bg-secondary">Unavailable</span>
+                                <?php endif; ?>
+                            </div>
+                            <dl class="manager-menu-meta mb-3">
+                                <dt>Price</dt><dd>₱<?= managerMenuEscape(number_format((float) $item['price'], 2)) ?></dd>
+                                <dt>Category</dt><dd class="text-break"><?= managerMenuEscape($item['category']) ?></dd>
+                                <dt>Subcategory</dt><dd class="text-break"><?= $item['sub_category'] === null ? '—' : managerMenuEscape($item['sub_category']) ?></dd>
+                            </dl>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editMenuItemModal" data-item-id="<?= (int) $item['id'] ?>" data-item-name="<?= managerMenuEscape($item['name']) ?>" data-item-price="<?= managerMenuEscape((string) $item['price']) ?>" data-item-availability="<?= (int) $item['is_available'] ?>">Edit</button>
+                                <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteMenuItemModal" data-item-id="<?= (int) $item['id'] ?>" data-item-name="<?= managerMenuEscape($item['name']) ?>">Delete</button>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+        <?php if ($items !== []): ?>
+            <div id="menu-search-empty" class="alert alert-secondary d-none mt-3" role="status" aria-live="polite">No menu items match your search.</div>
+        <?php endif; ?>
     </main>
 
     <div class="modal fade" id="editMenuItemModal" tabindex="-1" aria-labelledby="editMenuItemModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <form method="POST">
                     <div class="modal-header">
@@ -199,7 +245,7 @@ $items = $itemsResult->fetch_all(MYSQLI_ASSOC);
     </div>
 
     <div class="modal fade" id="deleteMenuItemModal" tabindex="-1" aria-labelledby="deleteMenuItemModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <form method="POST">
                     <div class="modal-header">
@@ -222,20 +268,6 @@ $items = $itemsResult->fetch_all(MYSQLI_ASSOC);
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    <script>
-        document.getElementById('editMenuItemModal').addEventListener('show.bs.modal', function (event) {
-            const button = event.relatedTarget;
-            document.getElementById('edit-menu-item-id').value = button.getAttribute('data-item-id');
-            document.getElementById('edit-menu-item-name').value = button.getAttribute('data-item-name');
-            document.getElementById('edit-menu-item-price').value = button.getAttribute('data-item-price');
-            document.getElementById('edit-menu-item-availability').value = button.getAttribute('data-item-availability');
-        });
-
-        document.getElementById('deleteMenuItemModal').addEventListener('show.bs.modal', function (event) {
-            const button = event.relatedTarget;
-            document.getElementById('delete-menu-item-id').value = button.getAttribute('data-item-id');
-            document.getElementById('delete-menu-item-name').textContent = button.getAttribute('data-item-name');
-        });
-    </script>
+    <script src="menu.js"></script>
 </body>
 </html>

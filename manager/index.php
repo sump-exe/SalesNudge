@@ -52,8 +52,11 @@ try {
             SUM(items.`line_total`) AS `income`
         FROM `pos_sale_items` AS items
         INNER JOIN `pos_sales` AS sales ON sales.`id` = items.`sale_id`
+        INNER JOIN `menu_items` AS menu ON menu.`id` = items.`menu_item_id`
         WHERE sales.`created_at` >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 31 DAY)
             AND sales.`created_at` <= CURRENT_TIMESTAMP
+            AND menu.`category` = \'Main\'
+            AND menu.`sub_category` = \'Main\'
         GROUP BY items.`menu_item_id`, items.`item_name`
         ORDER BY `income` DESC, `quantity_sold` DESC, items.`item_name` ASC
         LIMIT 10'
@@ -97,9 +100,9 @@ function managerDashboardEscape(string $value): string
         <?php else: ?>
             <div class="row g-3 mb-4">
                 <div class="col-12 col-md-4">
-                    <section class="card h-100">
+                    <section class="card h-100 manager-revenue-card">
                         <div class="card-body">
-                            <h2 class="h6 text-secondary">Total Revenue</h2>
+                            <h2 class="h6 text-secondary">Total Sales · Past 31 Days</h2>
                             <p class="h3 mb-0">₱<?= managerDashboardEscape(number_format((float) $summary['revenue'], 2)) ?></p>
                         </div>
                     </section>
@@ -123,7 +126,7 @@ function managerDashboardEscape(string $value): string
             </div>
 
             <section aria-labelledby="top-items-heading">
-                <h2 id="top-items-heading" class="h4 mb-3">Top Items by Income</h2>
+                <h2 id="top-items-heading" class="h4 mb-3">Top Main Dishes by Income</h2>
                 <div class="table-responsive">
                     <table class="table table-striped table-bordered align-middle">
                         <thead class="table-dark">
