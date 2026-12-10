@@ -258,6 +258,57 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
         border-left: 3px solid var(--tr-gold);
         padding-left: .6rem;
     }
+
+    .sn-navbar > .container {
+        flex-wrap: wrap;
+    }
+
+    .sn-navbar .navbar-collapse {
+        flex-basis: 100%;
+        align-items: stretch;
+        padding-top: .5rem;
+    }
+
+    .sn-navbar .navbar-collapse.show {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sn-navbar .navbar-collapse > .navbar-nav {
+        width: 100%;
+        margin-right: 0 !important;
+        margin-bottom: .5rem !important;
+    }
+
+    .sn-navbar .navbar-nav .nav-item,
+    .sn-navbar .navbar-nav .nav-link {
+        width: 100%;
+    }
+
+    .sn-navbar .navbar-nav .nav-link {
+        padding: .65rem .75rem;
+    }
+
+    .sn-navbar .navbar-collapse > .d-flex {
+        width: 100%;
+        justify-content: space-between;
+        padding: .5rem .75rem .25rem;
+        border-top: 1px solid var(--tr-line);
+    }
+
+    .sn-cashier-navbar > .container {
+        flex-wrap: wrap;
+        row-gap: .25rem;
+        padding-top: .35rem;
+        padding-bottom: .35rem;
+    }
+
+    .sn-cashier-navbar > .container > .d-flex {
+        flex: 1 1 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        row-gap: .5rem;
+    }
 }
 
 /* ----- Admin Sessions page (admin/_sessions_view.php) ----- */

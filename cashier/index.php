@@ -220,7 +220,7 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
     <title>Point of Sale</title>
 </head>
 <body>
-    <nav class="navbar bg-white border-bottom">
+    <nav class="navbar bg-white border-bottom sn-cashier-navbar" aria-label="Cashier navigation">
         <div class="container">
             <span class="navbar-brand fw-semibold">Point of Sale</span>
             <div class="d-flex align-items-center gap-3">
