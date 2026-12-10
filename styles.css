@@ -263,6 +263,17 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
         flex-wrap: wrap;
     }
 
+    .sn-navbar .navbar-brand {
+        margin-right: auto;
+        white-space: nowrap;
+        font-size: 1.05rem;
+    }
+
+    .sn-navbar .navbar-toggler {
+        flex: 0 0 auto;
+        margin-left: auto;
+    }
+
     .sn-navbar .navbar-collapse {
         flex-basis: 100%;
         flex-direction: column;
@@ -270,9 +281,19 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
         padding-top: .5rem;
     }
 
+    .sn-navbar .navbar-collapse:not(.show):not(.collapsing) {
+        display: none;
+    }
+
     .sn-navbar .navbar-collapse.show {
-        display: flex;
+        display: flex !important;
         flex-direction: column;
+    }
+
+    .sn-navbar .navbar-collapse.collapsing {
+        display: block;
+        flex-basis: 100%;
+        overflow: hidden;
     }
 
     .sn-navbar .navbar-collapse > .navbar-nav {
