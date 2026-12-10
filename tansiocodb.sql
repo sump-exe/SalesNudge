@@ -19035,19 +19035,33 @@ INSERT INTO `session` (`id`, `username`, `role`, `timein`, `timeout`) VALUES
 CREATE TABLE `users` (
   `id` int(10) UNSIGNED NOT NULL,
   `username` varchar(50) NOT NULL,
+  `email` varchar(254) DEFAULT NULL,
   `password` varchar(255) NOT NULL,
   `role` enum('admin','manager','cashier') NOT NULL DEFAULT 'cashier',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
+-- Table structure for table `password_reset_otps`
+--
+
+CREATE TABLE `password_reset_otps` (
+  `user_id` int(10) UNSIGNED NOT NULL,
+  `otp_hash` varchar(255) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `attempts` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `last_sent_at` datetime NOT NULL,
+  PRIMARY KEY (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`id`, `username`, `password`, `role`, `created_at`) VALUES
-(1, 'admin', '$2y$10$LVEgeu/LxSoWVHaim5KPKul1xw4S9c5cyv.f76KsiKR849e6LcgGW', 'admin', '2026-10-28 03:55:23'),
-(2, 'cashier', '$2y$10$d9QwzXNBSyZdpyG40C4XJeJ6UCQtJsOMUHIXLKhvVyNoyZvcYvpJu', 'cashier', '2026-10-28 03:56:44'),
-(3, 'manager', '$2y$10$s3cTT1osS6Se4qADxmNyveWHb3VOnc4K82wvHQwMBahxDFqQGxd26', 'manager', '2026-10-28 03:56:44');
+INSERT INTO `users` (`id`, `username`, `email`, `password`, `role`, `created_at`) VALUES
+(1, 'admin', NULL, '$2y$10$LVEgeu/LxSoWVHaim5KPKul1xw4S9c5cyv.f76KsiKR849e6LcgGW', 'admin', '2026-10-28 03:55:23'),
+(2, 'cashier', NULL, '$2y$10$d9QwzXNBSyZdpyG40C4XJeJ6UCQtJsOMUHIXLKhvVyNoyZvcYvpJu', 'cashier', '2026-10-28 03:56:44'),
+(3, 'manager', NULL, '$2y$10$s3cTT1osS6Se4qADxmNyveWHb3VOnc4K82wvHQwMBahxDFqQGxd26', 'manager', '2026-10-28 03:56:44');
 
 --
 -- Indexes for dumped tables
@@ -19083,7 +19097,8 @@ ALTER TABLE `session`
 --
 ALTER TABLE `users`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `username` (`username`);
+  ADD UNIQUE KEY `username` (`username`),
+  ADD UNIQUE KEY `email` (`email`);
 
 --
 -- AUTO_INCREMENT for dumped tables

@@ -26,18 +26,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     } elseif ($action === 'create') {
         $usernameInput = $_POST['username'] ?? null;
+        $emailInput = $_POST['email'] ?? null;
         $passwordInput = $_POST['password'] ?? null;
         $roleInput = $_POST['role'] ?? null;
         $username = is_string($usernameInput) ? trim($usernameInput) : '';
+        $email = is_string($emailInput) ? trim($emailInput) : '';
         $password = is_string($passwordInput) ? $passwordInput : '';
         $role = is_string($roleInput) ? $roleInput : '';
 
-        if ($username === '' || $password === '' || !in_array($role, $allowedRoles, true)) {
-            $error = 'Enter a username, password, and valid role.';
+        if ($username === '' || $password === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !in_array($role, $allowedRoles, true)) {
+            $error = 'Enter a username, valid email, password, and valid role.';
+        } elseif (emailAlreadyUsed($conn, $email)) {
+            $error = 'That email address is already assigned to another user.';
         } else {
             $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = $conn->prepare('INSERT INTO `users` (`username`, `password`, `role`) VALUES (?, ?, ?)');
-            $stmt->bind_param('sss', $username, $hashedPassword, $role);
+            $stmt = $conn->prepare('INSERT INTO `users` (`username`, `email`, `password`, `role`) VALUES (?, ?, ?, ?)');
+            $stmt->bind_param('ssss', $username, $email, $hashedPassword, $role);
             $stmt->execute();
             $stmt->close();
 
@@ -48,18 +52,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'update') {
         $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
         $usernameInput = $_POST['username'] ?? null;
+        $emailInput = $_POST['email'] ?? null;
         $passwordInput = $_POST['password'] ?? null;
         $roleInput = $_POST['role'] ?? null;
         $username = is_string($usernameInput) ? trim($usernameInput) : '';
+        $email = is_string($emailInput) ? trim($emailInput) : '';
         $password = is_string($passwordInput) ? $passwordInput : '';
         $role = is_string($roleInput) ? $roleInput : '';
 
-        if (!$id || $username === '' || !in_array($role, $allowedRoles, true)) {
-            $error = 'Enter a username and valid role.';
+        if (!$id || $username === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !in_array($role, $allowedRoles, true)) {
+            $error = 'Enter a username, valid email, and valid role.';
+        } elseif (emailAlreadyUsed($conn, $email, $id)) {
+            $error = 'That email address is already assigned to another user.';
         } elseif ($password !== '') {
             $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = $conn->prepare('UPDATE `users` SET `username` = ?, `password` = ?, `role` = ? WHERE `id` = ?');
-            $stmt->bind_param('sssi', $username, $hashedPassword, $role, $id);
+            $stmt = $conn->prepare('UPDATE `users` SET `username` = ?, `email` = ?, `password` = ?, `role` = ? WHERE `id` = ?');
+            $stmt->bind_param('ssssi', $username, $email, $hashedPassword, $role, $id);
             $stmt->execute();
             $stmt->close();
 
@@ -67,8 +75,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: index.php');
             exit;
         } else {
-            $stmt = $conn->prepare('UPDATE `users` SET `username` = ?, `role` = ? WHERE `id` = ?');
-            $stmt->bind_param('ssi', $username, $role, $id);
+            $stmt = $conn->prepare('UPDATE `users` SET `username` = ?, `email` = ?, `role` = ? WHERE `id` = ?');
+            $stmt->bind_param('sssi', $username, $email, $role, $id);
             $stmt->execute();
             $stmt->close();
 
@@ -102,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$usersResult = $conn->query('SELECT `id`, `username`, `role`, `created_at` FROM `users` ORDER BY `id`');
+$usersResult = $conn->query('SELECT `id`, `username`, `email`, `role`, `created_at` FROM `users` ORDER BY `id`');
 $users = $usersResult->fetch_all(MYSQLI_ASSOC);
 $currentUsername = is_string($_SESSION['username'] ?? null) ? $_SESSION['username'] : '';
 $currentUserId = null;
@@ -116,6 +124,23 @@ foreach ($users as $listedUser) {
 function escapeHtml(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+
+function emailAlreadyUsed(mysqli $conn, string $email, ?int $excludeId = null): bool
+{
+    if ($excludeId === null) {
+        $stmt = $conn->prepare('SELECT `id` FROM `users` WHERE `email` = ? LIMIT 1');
+        $stmt->bind_param('s', $email);
+    } else {
+        $stmt = $conn->prepare('SELECT `id` FROM `users` WHERE `email` = ? AND `id` <> ? LIMIT 1');
+        $stmt->bind_param('si', $email, $excludeId);
+    }
+
+    $stmt->execute();
+    $stmt->store_result();
+    $isUsed = $stmt->num_rows > 0;
+    $stmt->close();
+    return $isUsed;
 }
 ?>
 <!DOCTYPE html>
@@ -152,6 +177,7 @@ function escapeHtml(string $value): string
                     <tr>
                         <th scope="col">ID</th>
                         <th scope="col">Username</th>
+                        <th scope="col">Email</th>
                         <th scope="col">Password</th>
                         <th scope="col">Role</th>
                         <th scope="col">Created At</th>
@@ -161,7 +187,7 @@ function escapeHtml(string $value): string
                 <tbody>
                     <?php if ($users === []): ?>
                         <tr>
-                            <td colspan="6" class="text-center">No users found.</td>
+                            <td colspan="7" class="text-center">No users found.</td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($users as $user): ?>
@@ -169,6 +195,7 @@ function escapeHtml(string $value): string
                             <tr>
                                 <td><?= (int) $user['id'] ?></td>
                                 <td><?= escapeHtml($user['username']) ?></td>
+                                <td><?= escapeHtml((string) $user['email']) ?></td>
                                 <td>********</td>
                                 <td><?= escapeHtml($user['role']) ?></td>
                                 <td><?= escapeHtml($user['created_at']) ?></td>
@@ -180,6 +207,7 @@ function escapeHtml(string $value): string
                                         data-bs-target="#editUserModal"
                                         data-user-id="<?= (int) $user['id'] ?>"
                                         data-username="<?= escapeHtml($user['username']) ?>"
+                                        data-email="<?= escapeHtml((string) $user['email']) ?>"
                                         data-role="<?= escapeHtml($user['role']) ?>"
                                     >Edit</button>
                                     <?php if ($isCurrentUser): ?>
@@ -219,11 +247,13 @@ function escapeHtml(string $value): string
                                 <span class="badge sn-role-<?= escapeHtml($user['role']) ?>"><?= escapeHtml($user['role']) ?></span>
                             </div>
                             <dl class="admin-user-meta mb-3">
+                                <dt>Email</dt>
+                                <dd class="mb-2 text-break"><?= escapeHtml((string) $user['email']) ?></dd>
                                 <dt>Created</dt>
                                 <dd class="mb-0 text-break"><?= escapeHtml($user['created_at']) ?></dd>
                             </dl>
                             <div class="d-flex flex-wrap gap-2">
-                                <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editUserModal" data-user-id="<?= (int) $user['id'] ?>" data-username="<?= escapeHtml($user['username']) ?>" data-role="<?= escapeHtml($user['role']) ?>">Edit</button>
+                                <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editUserModal" data-user-id="<?= (int) $user['id'] ?>" data-username="<?= escapeHtml($user['username']) ?>" data-email="<?= escapeHtml((string) $user['email']) ?>" data-role="<?= escapeHtml($user['role']) ?>">Edit</button>
                                 <?php if ($isCurrentUser): ?>
                                     <button type="button" class="btn btn-danger btn-sm" disabled aria-describedby="self-delete-card-note-<?= (int) $user['id'] ?>">Delete</button>
                                     <span id="self-delete-card-note-<?= (int) $user['id'] ?>" class="small text-secondary align-self-center">Current account</span>
@@ -248,6 +278,7 @@ function escapeHtml(string $value): string
             const button = event.relatedTarget;
             document.getElementById('edit-user-id').value = button.getAttribute('data-user-id');
             document.getElementById('edit-username').value = button.getAttribute('data-username');
+            document.getElementById('edit-email').value = button.getAttribute('data-email');
             document.getElementById('edit-role').value = button.getAttribute('data-role');
             document.getElementById('edit-password').value = '';
         });

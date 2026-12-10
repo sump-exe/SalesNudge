@@ -15,6 +15,10 @@
                         <input type="text" class="form-control" id="edit-username" name="username" maxlength="50" required>
                     </div>
                     <div class="mb-3">
+                        <label for="edit-email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="edit-email" name="email" maxlength="254" autocomplete="email" required>
+                    </div>
+                    <div class="mb-3">
                         <label for="edit-password" class="form-label">New Password</label>
                         <input type="password" class="form-control" id="edit-password" name="password" autocomplete="new-password">
                         <div class="form-text">Leave blank to keep the current password.</div>

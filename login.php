@@ -11,14 +11,19 @@ if (isset($_GET['expired'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_once __DIR__ . '/_conn.php';
 
-    $username = trim($_POST['username'] ?? '');
+    $identifierInput = $_POST['identifier'] ?? null;
+    $identifier = is_string($identifierInput) ? trim($identifierInput) : '';
     $submittedPassword = $_POST['password'] ?? '';
 
-    if ($username !== '' && $submittedPassword !== '') {
-        $stmt = $conn->prepare('SELECT `password`, `role` FROM `users` WHERE `username` = ? LIMIT 1');
-        $stmt->bind_param('s', $username);
+    if ($identifier !== '' && $submittedPassword !== '') {
+        if (strpos($identifier, '@') !== false) {
+            $stmt = $conn->prepare('SELECT `username`, `password`, `role` FROM `users` WHERE `email` = ? LIMIT 1');
+        } else {
+            $stmt = $conn->prepare('SELECT `username`, `password`, `role` FROM `users` WHERE `username` = ? LIMIT 1');
+        }
+        $stmt->bind_param('s', $identifier);
         $stmt->execute();
-        $stmt->bind_result($storedPassword, $role);
+        $stmt->bind_result($accountUsername, $storedPassword, $role);
 
         if ($stmt->fetch()) {
             $stmt->close();
@@ -37,16 +42,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!$isPasswordHash) {
                         $hashedPassword = password_hash($submittedPassword, PASSWORD_DEFAULT);
                         $update = $conn->prepare('UPDATE `users` SET `password` = ? WHERE `username` = ?');
-                        $update->bind_param('ss', $hashedPassword, $username);
+                        $update->bind_param('ss', $hashedPassword, $accountUsername);
                         $update->execute();
                         $update->close();
                     }
 
                     session_regenerate_id(true);
-                    $_SESSION['username'] = $username;
+                    $_SESSION['username'] = $accountUsername;
                     $_SESSION['role'] = $role;
                     $_SESSION['last_activity'] = time();
-                    $_SESSION['session_id'] = logSessionStart($username, $role);
+                    $_SESSION['session_id'] = logSessionStart($accountUsername, $role);
 
                     header('Location: ' . $rolePages[$role]);
                     exit;
@@ -93,8 +98,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     <?php endif; ?>
                     <div class="mb-3">
-                        <label for="username" class="form-label">Username</label>
-                        <input type="text" class="form-control" id="username" name="username" autocomplete="username" required>
+                        <label for="identifier" class="form-label">Username or email</label>
+                        <input type="text" class="form-control" id="identifier" name="identifier" autocomplete="username" required>
                     </div>
                     <div class="mb-3">
                         <label for="password" class="form-label">Password</label>
@@ -102,6 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <button type="submit" class="btn btn-success w-100">Login</button>
                 </form>
+                <p class="mt-3 mb-0 text-center"><a href="forgot_password.php">Forgot password?</a></p>
             </section>
         </div>
     </main>
