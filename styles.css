@@ -803,6 +803,27 @@ body { background: var(--tr-cream); }
     .product-card .card-body { padding: .75rem; }
 }
 
+/* Keep the Admin and Manager collapse menus below their mobile header row. */
+@media (max-width: 575.98px) {
+    .sn-navbar > .container {
+        flex-wrap: wrap;
+        gap: .5rem;
+    }
+
+    .sn-navbar .navbar-brand {
+        margin-right: auto;
+    }
+
+    .sn-navbar .navbar-toggler {
+        margin-left: auto;
+    }
+
+    .sn-navbar .navbar-collapse {
+        flex: 0 0 100%;
+        width: 100%;
+    }
+}
+
 /* ===== Tansioco restaurant landing page ===== */
 .restaurant-home { background: var(--tr-card); color: var(--tr-text); }
 .restaurant-home .navbar { min-height: 5.15rem; background: var(--tr-card) !important; border-color: var(--tr-line) !important; box-shadow: 0 3px 14px rgba(43, 29, 22, .045); }
