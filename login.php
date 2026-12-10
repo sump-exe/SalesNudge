@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($identifier !== '' && $submittedPassword !== '') {
         if (strpos($identifier, '@') !== false) {
-            $stmt = $conn->prepare('SELECT `username`, `password`, `role` FROM `users` WHERE `email` = ? LIMIT 1');
+            $stmt = $conn->prepare('SELECT `username`, `password`, `role` FROM `users` WHERE LOWER(TRIM(`email`)) = LOWER(TRIM(?)) LIMIT 1');
         } else {
             $stmt = $conn->prepare('SELECT `username`, `password`, `role` FROM `users` WHERE `username` = ? LIMIT 1');
         }

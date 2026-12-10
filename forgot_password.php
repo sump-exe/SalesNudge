@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $_SESSION['password_reset_email'] = $email;
             unset($_SESSION['password_reset_can_verify']);
-            $userStmt = $conn->prepare('SELECT `id`, `username` FROM `users` WHERE `email` = ? LIMIT 1');
+            $userStmt = $conn->prepare('SELECT `id`, `username` FROM `users` WHERE LOWER(TRIM(`email`)) = LOWER(TRIM(?)) LIMIT 1');
             $userStmt->bind_param('s', $email);
             $userStmt->execute();
             $userStmt->bind_result($userId, $accountUsername);
@@ -101,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($newPassword !== $passwordConfirmation) {
             $error = 'The passwords do not match.';
         } else {
-            $userStmt = $conn->prepare('SELECT `id` FROM `users` WHERE `email` = ? LIMIT 1');
+            $userStmt = $conn->prepare('SELECT `id` FROM `users` WHERE LOWER(TRIM(`email`)) = LOWER(TRIM(?)) LIMIT 1');
             $userStmt->bind_param('s', $email);
             $userStmt->execute();
             $userStmt->bind_result($userId);
