@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Your session has expired. Refresh the page and try again.';
     } elseif ($action === 'logout') {
         destroyAppSession();
-        header('Location: ../index.php');
+        header('Location: ../login.php');
         exit;
     } elseif ($action === 'create') {
         $usernameInput = $_POST['username'] ?? null;

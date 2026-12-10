@@ -74,12 +74,12 @@ function requireRole(string $role): void
     startAppSession();
 
     if (!isLoggedIn()) {
-        header('Location: ../index.php');
+        header('Location: ../login.php');
         exit;
     }
     if (isIdleTooLong()) {
         destroyAppSession($_SESSION['last_activity']);
-        header('Location: ../index.php?expired=1');
+        header('Location: ../login.php?expired=1');
         exit;
     }
     if ($_SESSION['role'] !== $role) { // wrong role -> own dashboard

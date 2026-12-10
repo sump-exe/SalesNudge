@@ -64,7 +64,7 @@
         } catch (error) {
             console.error('Unable to end the idle session.', error);
         }
-        window.location.replace('../index.php?expired=1');
+        window.location.replace('../login.php?expired=1');
     }
 
     window.addEventListener('storage', (event) => {
@@ -88,7 +88,7 @@
 
         try {
             const active = await sendAction('activity');
-            if (!active) window.location.replace('../index.php?expired=1');
+            if (!active) window.location.replace('../login.php?expired=1');
         } catch (error) {
             console.error('Unable to refresh the idle session.', error);
         }

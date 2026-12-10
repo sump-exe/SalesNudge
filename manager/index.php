@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Your session has expired. Refresh the page and try again.';
     } elseif (($_POST['action'] ?? '') === 'logout') {
         destroyAppSession();
-        header('Location: ../index.php');
+        header('Location: ../login.php');
         exit;
     } else {
         $error = 'Invalid action.';

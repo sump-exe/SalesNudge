@@ -170,7 +170,7 @@
 
             // Expired na ang session ng admin, balik sa login
             if (response.status === 401) {
-                window.location.replace('../index.php?expired=1');
+                window.location.replace('../login.php?expired=1');
                 return;
             }
             if (response.status === 403) {
