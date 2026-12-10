@@ -308,7 +308,7 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
 
     .sn-cashier-navbar > .container > .d-flex {
         flex: 1 1 100%;
-        justify-content: space-between;
+        justify-content: flex-end;
         flex-wrap: wrap;
         row-gap: .5rem;
     }
