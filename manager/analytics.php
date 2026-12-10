@@ -46,6 +46,8 @@ if ($error === '') {
         AND `created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)";
 
     try {
+        $conn->query("SET time_zone = '+08:00'");
+
         $summaryResult = $conn->query(
             "SELECT
                 COUNT(*) AS `sale_count`,
@@ -160,7 +162,7 @@ for ($daysAgo = $periodDaysMinusOne; $daysAgo >= 0; $daysAgo--) {
     }
 }
 
-$chartScale = max($maxRevenue, 1.0);
+$chartScale = $maxRevenue > 0 ? $maxRevenue : 1.0;
 $chartLabelInterval = $periodDays <= 7 ? 1 : ($periodDays <= 30 ? 5 : 14);
 $forecast = [];
 $forecastRevenue = 0.0;
@@ -409,7 +411,9 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                         <div class="analytics-chart" role="img" aria-label="Daily sales revenue over the selected reporting period">
                             <?php foreach ($trend as $index => $day): ?>
                                 <?php
-                                $barHeight = $day['revenue'] > 0 ? max(2, (int) round(($day['revenue'] / $chartScale) * 100)) : 0;
+                                $barHeight = $day['revenue'] > 0
+                                    ? number_format(($day['revenue'] / $chartScale) * 100, 4, '.', '')
+                                    : '0';
                                 $showDateLabel = $index % $chartLabelInterval === 0 || $index === $periodDays - 1;
                                 ?>
                                 <div class="analytics-chart-column" title="<?= analyticsEscape($day['date']->format('M j, Y')) ?>: ₱<?= analyticsMoney($day['revenue']) ?> revenue, <?= number_format($day['sale_count']) ?> sales">
@@ -422,7 +426,7 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                         </div>
                     </div>
                     <details class="analytics-data-disclosure mt-3">
-                        <summary>View daily sales data</summary>
+                        <summary>View daily sales data (newest first)</summary>
                         <div class="table-responsive analytics-daily-table-wrap mt-2" tabindex="0" role="region" aria-label="Daily sales data table; scroll horizontally to view every column.">
                             <table class="table table-sm table-striped align-middle mb-0">
                                 <caption class="visually-hidden">Daily sales count and revenue for the selected <?= $periodDays ?>-day reporting period.</caption>
@@ -434,7 +438,7 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach ($trend as $day): ?>
+                                    <?php foreach (array_reverse($trend) as $day): ?>
                                         <tr>
                                             <th scope="row"><?= analyticsEscape($day['date']->format('M j, Y')) ?></th>
                                             <td class="text-end"><?= number_format($day['sale_count']) ?></td>
