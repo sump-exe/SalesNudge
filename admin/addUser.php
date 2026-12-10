@@ -14,6 +14,10 @@
                         <input type="text" class="form-control" id="new-username" name="username" maxlength="50" required>
                     </div>
                     <div class="mb-3">
+                        <label for="new-email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="new-email" name="email" maxlength="254" autocomplete="email" required>
+                    </div>
+                    <div class="mb-3">
                         <label for="new-password" class="form-label">Password</label>
                         <input type="password" class="form-control" id="new-password" name="password" required>
                     </div>
