@@ -42,7 +42,7 @@
                 </div>
                 <figure class="restaurant-hero-photo mb-0" data-parallax>
                     <a class="restaurant-photo-trigger restaurant-hero-trigger" href="assets/restaurant-noodles-crispy-pata.webp" data-photo-view aria-label="Open a larger photo of noodles and crispy pata" aria-haspopup="dialog">
-                        <img class="restaurant-hero-image" src="assets/restaurant-noodles-crispy-pata.webp" alt="Noodles and crispy pata ready to share" fetchpriority="high">
+                        <img class="restaurant-hero-image" src="assets/restaurant-noodles-crispy-pata.webp" alt="Noodles and crispy pata ready to share" width="680" height="508" fetchpriority="high">
                     </a>
                     <figcaption><span>Gather</span><span>around the table</span></figcaption>
                     <span class="restaurant-photo-stamp" aria-hidden="true">Made for<br>sharing</span>
@@ -61,7 +61,7 @@
                 </div>
                 <figure class="restaurant-sign-photo mb-0" data-reveal="right">
                     <a class="restaurant-photo-trigger restaurant-sign-trigger" href="assets/restaurant-sign.jpg" data-photo-view aria-label="Open a larger photo of the restaurant sign" aria-haspopup="dialog">
-                        <img src="assets/restaurant-sign.jpg" alt="Tansioco Round Table Restaurant sign outside the Balayan eatery" loading="lazy">
+                        <img src="assets/restaurant-sign.jpg" alt="Tansioco Round Table Restaurant sign outside the Balayan eatery" width="980" height="200" loading="lazy">
                     </a>
                     <figcaption><span>Our place in Balayan</span><span>Jamaica Subd., Brgy. Caloocan</span></figcaption>
                 </figure>
@@ -77,13 +77,13 @@
                 <div class="restaurant-gallery-grid">
                     <figure class="restaurant-gallery-item restaurant-gallery-main mb-0" data-reveal="left">
                         <a class="restaurant-photo-trigger restaurant-gallery-trigger" href="assets/crispy-pata.webp" data-photo-view aria-label="Open a larger photo of crispy pata" aria-haspopup="dialog">
-                            <img class="restaurant-gallery-image" src="assets/crispy-pata.webp" alt="Crispy pata ready to share at the table" loading="lazy">
+                            <img class="restaurant-gallery-image" src="assets/crispy-pata.webp" alt="Crispy pata ready to share at the table" width="680" height="508" loading="lazy">
                         </a>
                         <figcaption><span>Gather around</span><span>Good things are shared</span></figcaption>
                     </figure>
                     <figure class="restaurant-gallery-item restaurant-gallery-secondary mb-0" data-reveal="right">
                         <a class="restaurant-photo-trigger restaurant-gallery-trigger" href="assets/crispy-pata-plates.webp" data-photo-view aria-label="Open a larger photo of the plates on the table" aria-haspopup="dialog">
-                            <img class="restaurant-gallery-image" src="assets/crispy-pata-plates.webp" alt="Plates of crispy pata on the table" loading="lazy">
+                            <img class="restaurant-gallery-image" src="assets/crispy-pata-plates.webp" alt="Plates of crispy pata on the table" width="680" height="507" loading="lazy">
                         </a>
                         <figcaption><span>Made for the table</span></figcaption>
                     </figure>

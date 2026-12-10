@@ -807,8 +807,8 @@ body { background: var(--tr-cream); }
 .restaurant-home .restaurant-gallery-main { margin-top: .5rem !important; }
 .restaurant-home .restaurant-gallery-secondary { margin-top: 4.2rem !important; }
 .restaurant-home .restaurant-gallery-image { display: block; width: 100%; height: auto; border: .55rem solid #fff; box-shadow: 0 .9rem 2rem rgba(43,29,22,.15); transition: transform .35s ease, box-shadow .35s ease; }
-.restaurant-home .restaurant-gallery-main .restaurant-gallery-image { aspect-ratio: .9; object-fit: cover; object-position: center 52%; }
-.restaurant-home .restaurant-gallery-secondary .restaurant-gallery-image { aspect-ratio: 1.04; object-fit: cover; object-position: center; }
+.restaurant-home .restaurant-gallery-main .restaurant-gallery-image { aspect-ratio: 4 / 3; object-fit: cover; object-position: center 52%; }
+.restaurant-home .restaurant-gallery-secondary .restaurant-gallery-image { aspect-ratio: 4 / 3; object-fit: cover; object-position: center; }
 .restaurant-home .restaurant-gallery-item:hover .restaurant-gallery-image { transform: translateY(-5px) rotate(-.4deg); box-shadow: 0 1.2rem 2.3rem rgba(43,29,22,.2); }
 .restaurant-home .restaurant-gallery-item figcaption { display: flex; justify-content: space-between; gap: .5rem; padding: .8rem .1rem 0; color: var(--tr-maroon); font: 700 .8rem/1.4 "Segoe UI", system-ui, sans-serif; }
 .restaurant-home .restaurant-gallery-item figcaption span:last-child { color: #806957; font-weight: 500; }
@@ -864,7 +864,7 @@ body { background: var(--tr-cream); }
     .restaurant-home .restaurant-hero-photo { width: min(100% - .5rem, 38rem); margin: 0 auto .4rem; }
     .restaurant-home .restaurant-about-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
     .restaurant-home .restaurant-about-copy { max-width: 36rem; }
-    .restaurant-home .restaurant-sign-photo { margin-left: .3rem; }
+    .restaurant-home .restaurant-sign-photo { width: 100%; margin-left: 0; }
     .restaurant-home .restaurant-gallery-heading { align-items: flex-start; }
     .restaurant-home .restaurant-contact-inner { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 1.5rem; }
     .restaurant-home .restaurant-contact-details { grid-template-columns: minmax(0, 1fr); }
@@ -873,31 +873,43 @@ body { background: var(--tr-cream); }
 @media (max-width: 575.98px) {
     .restaurant-home .navbar > .container { flex-wrap: wrap; }
     .restaurant-home .navbar-toggler { padding: .4rem .55rem; }
-    .restaurant-home .restaurant-hero { padding: 2.5rem 0 3rem; }
-    .restaurant-home .restaurant-hero h1 { font-size: clamp(2.65rem, 12vw, 3.5rem); }
+    .restaurant-home .navbar-collapse { flex-basis: 100%; }
+    .restaurant-home .navbar .nav-link,
+    .restaurant-home .navbar .btn { min-height: 2.75rem; display: inline-flex; align-items: center; }
+    .restaurant-home .restaurant-hero { padding: 2.2rem 0 2.7rem; }
+    .restaurant-home .restaurant-hero-grid { gap: 1.5rem; }
+    .restaurant-home .restaurant-hero h1 { max-width: 13ch; font-size: clamp(2.4rem, 10vw, 3.25rem); }
+    .restaurant-home .restaurant-hero-lead { margin-bottom: 1.2rem; line-height: 1.6; }
+    .restaurant-home .restaurant-hero-location { margin-top: 1.35rem; }
+    .restaurant-home .restaurant-hero-photo { width: calc(100% - .5rem); max-width: 38rem; }
     .restaurant-home .restaurant-hero-photo { padding: .45rem .45rem 2.8rem; }
     .restaurant-home .restaurant-hero-photo figcaption { right: .8rem; bottom: .65rem; left: .8rem; }
     .restaurant-home .restaurant-photo-stamp { top: -.9rem; right: -.6rem; width: 4rem; font-size: .72rem; }
-    .restaurant-home .restaurant-about { padding: 3.5rem 0; }
+    .restaurant-home .restaurant-about { padding: 3rem 0; }
+    .restaurant-home .restaurant-about-grid { gap: 1.5rem; }
     .restaurant-home .restaurant-about h2,
     .restaurant-home .restaurant-gallery h2 { font-size: clamp(2.3rem, 10vw, 3.2rem); }
     .restaurant-home .restaurant-about-mark { bottom: -3rem; }
     .restaurant-home .restaurant-sign-photo { padding: .7rem .7rem .8rem; }
-    .restaurant-home .restaurant-gallery { padding: 3.7rem 0 4.6rem; }
+    .restaurant-home .restaurant-gallery { padding: 3.2rem 0 3.8rem; }
     .restaurant-home .restaurant-gallery-heading { display: block; margin-bottom: 1.6rem; }
     .restaurant-home .restaurant-gallery-heading > p { margin: .9rem 0 0; }
-    .restaurant-home .restaurant-gallery-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 0 .35rem; }
+    .restaurant-home .restaurant-gallery-grid { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding: 0 .2rem; }
     .restaurant-home .restaurant-gallery-main,
     .restaurant-home .restaurant-gallery-secondary { margin-top: 0 !important; }
-    .restaurant-home .restaurant-gallery-main .restaurant-gallery-image { aspect-ratio: 1.04; }
-    .restaurant-home .restaurant-gallery-secondary { width: 86%; margin-left: auto !important; }
-    .restaurant-home .restaurant-gallery-secondary .restaurant-gallery-image { aspect-ratio: 1.12; }
+    .restaurant-home .restaurant-gallery-image,
+    .restaurant-home .restaurant-gallery-main .restaurant-gallery-image,
+    .restaurant-home .restaurant-gallery-secondary .restaurant-gallery-image { height: auto; aspect-ratio: auto; object-fit: contain; }
+    .restaurant-home .restaurant-gallery-image { border-width: .4rem; }
+    .restaurant-home .restaurant-gallery-secondary { width: 92%; margin-left: auto !important; }
     .restaurant-home .restaurant-gallery-note { position: static; justify-content: center; margin-top: .2rem; text-align: center; }
-    .restaurant-home .restaurant-contact { padding: 3.1rem 0; }
+    .restaurant-home .restaurant-contact { padding: 2.8rem 0; }
     .restaurant-home .restaurant-contact-inner { grid-template-columns: minmax(0, 1fr); gap: 1.3rem; }
-    .restaurant-home .restaurant-contact-details { grid-template-columns: 1fr 1fr; gap: .8rem; padding: 1.1rem; }
-    .restaurant-home .restaurant-contact h2 { font-size: 2.5rem; }
-    .restaurant-home .restaurant-contact-block { font-size: .88rem; }
+    .restaurant-home .restaurant-contact-details { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.1rem; }
+    .restaurant-home .restaurant-contact h2 { font-size: clamp(2.3rem, 10vw, 2.8rem); }
+    .restaurant-home .restaurant-contact-block { font-size: .95rem; }
+    .restaurant-home .restaurant-contact-block a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+    .restaurant-home .restaurant-footer-nav a { min-height: 2.75rem; display: inline-flex; align-items: center; padding-block: .35rem; }
     .restaurant-footer-grid { grid-template-columns: minmax(0, 1fr); gap: 1.35rem; }
     .restaurant-footer-contact { grid-column: auto; }
     .restaurant-copyright { grid-column: auto; }
@@ -968,7 +980,6 @@ html.restaurant-document {
     transition: transform .45s cubic-bezier(.2, .65, .25, 1), filter .35s ease;
 }
 
-.restaurant-home .restaurant-gallery-item:hover .restaurant-gallery-image { transform: scale(1.035); }
 .restaurant-home .restaurant-hero-image { transform: translate3d(var(--photo-shift-x, 0), var(--photo-shift-y, 0), 0); }
 .restaurant-home .restaurant-hero-photo .restaurant-photo-trigger { position: relative; }
 .restaurant-home .restaurant-hero-photo .restaurant-photo-trigger::after {
@@ -1038,16 +1049,27 @@ html.restaurant-document {
 
 @media (max-width: 767.98px) {
     html.restaurant-document { scroll-padding-top: 4.6rem; }
-    .restaurant-motion-ready .restaurant-reveal[data-reveal="left"] { transform: translate3d(-1rem, .25rem, 0); }
-    .restaurant-motion-ready .restaurant-reveal[data-reveal="right"] { transform: translate3d(1rem, .25rem, 0); }
+    .restaurant-home .navbar-toggler { min-width: 2.75rem; min-height: 2.75rem; display: inline-grid; place-items: center; }
+    .restaurant-motion-ready .restaurant-reveal[data-reveal="left"]:not(.is-visible),
+    .restaurant-motion-ready .restaurant-reveal[data-reveal="right"]:not(.is-visible) { transform: translate3d(0, .7rem, 0); }
     .restaurant-home .restaurant-lightbox-frame { grid-template-columns: 2.2rem minmax(0, 1fr) 2.2rem; gap: .25rem; min-height: 12rem; padding: 3rem .35rem 1rem; }
-    .restaurant-home .restaurant-lightbox-nav { width: 2rem; height: 2rem; font-size: 1.5rem; }
+    .restaurant-home .restaurant-lightbox-nav { width: 2.75rem; height: 2.75rem; justify-self: center; font-size: 1.5rem; }
+    .restaurant-home .restaurant-lightbox-close { min-height: 2.75rem; }
     .restaurant-home .restaurant-lightbox-image { max-height: 72dvh; }
+}
+
+@media (min-width: 768px) {
+    .restaurant-motion-ready .restaurant-gallery .restaurant-reveal[data-reveal="left"]:not(.is-visible),
+    .restaurant-motion-ready .restaurant-gallery .restaurant-reveal[data-reveal="right"]:not(.is-visible),
+    .restaurant-motion-ready .restaurant-contact .restaurant-reveal[data-reveal="left"]:not(.is-visible),
+    .restaurant-motion-ready .restaurant-contact .restaurant-reveal[data-reveal="right"]:not(.is-visible) {
+        transform: translate3d(0, 1rem, 0);
+    }
 }
 
 @media (hover: hover) and (pointer: fine) {
     .restaurant-home .restaurant-hero-photo .restaurant-photo-trigger:hover .restaurant-hero-image { filter: saturate(1.045); }
-    .restaurant-home .restaurant-gallery-item:hover .restaurant-gallery-image { filter: saturate(1.04); }
+    .restaurant-home .restaurant-gallery-item:hover .restaurant-gallery-image { transform: scale(1.035); filter: saturate(1.04); }
 }
 
 @media (prefers-reduced-motion: reduce) {
