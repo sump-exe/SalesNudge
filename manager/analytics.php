@@ -3,6 +3,7 @@ require_once __DIR__ . '/../_session.php';
 requireRole('manager');
 
 require_once __DIR__ . '/../_conn.php';
+require_once __DIR__ . '/../_pos.php';
 
 if (empty($_SESSION['manager_csrf_token'])) {
     $_SESSION['manager_csrf_token'] = bin2hex(random_bytes(32));
@@ -42,42 +43,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($error === '') {
-    $currentDateFilter = "`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
-        AND `created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)";
+    $currentDateFilter = "sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
+        AND sales.`created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)";
 
     try {
+        ensurePosRefundSchema($conn);
         $conn->query("SET time_zone = '+08:00'");
 
         $summaryResult = $conn->query(
             "SELECT
-                COUNT(*) AS `sale_count`,
-                COALESCE(SUM(`total`), 0) AS `revenue`,
+                COALESCE(SUM(
+                    CASE
+                        WHEN sales.`refunded_at` IS NOT NULL
+                            OR sales.`total` <= COALESCE(refunds.`refunded_total`, 0) THEN 0
+                        ELSE 1
+                    END
+                ), 0) AS `sale_count`,
+                COALESCE(SUM(
+                    CASE
+                        WHEN sales.`refunded_at` IS NOT NULL THEN 0
+                        ELSE sales.`total` - COALESCE(refunds.`refunded_total`, 0)
+                    END
+                ), 0) AS `revenue`,
                 COALESCE((
-                    SELECT SUM(items.`quantity`)
+                    SELECT SUM(items.`quantity` - COALESCE(item_refunds.`refunded_quantity`, 0))
                     FROM `pos_sale_items` AS items
                     INNER JOIN `pos_sales` AS item_sales ON item_sales.`id` = items.`sale_id`
+                    LEFT JOIN (
+                        SELECT `sale_item_id`, SUM(`quantity`) AS `refunded_quantity`
+                        FROM `pos_refund_items`
+                        GROUP BY `sale_item_id`
+                    ) AS item_refunds ON item_refunds.`sale_item_id` = items.`id`
                     WHERE item_sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
                         AND item_sales.`created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)
+                        AND item_sales.`refunded_at` IS NULL
                 ), 0) AS `units_sold`,
                 COALESCE((
-                    SELECT SUM(previous_sales.`total`)
+                    SELECT SUM(
+                        CASE
+                            WHEN previous_sales.`refunded_at` IS NOT NULL THEN 0
+                            ELSE previous_sales.`total` - COALESCE(previous_refunds.`refunded_total`, 0)
+                        END
+                    )
                     FROM `pos_sales` AS previous_sales
+                    LEFT JOIN (
+                        SELECT `sale_id`, SUM(`refund_total`) AS `refunded_total`
+                        FROM `pos_refunds`
+                        GROUP BY `sale_id`
+                    ) AS previous_refunds ON previous_refunds.`sale_id` = previous_sales.`id`
                     WHERE previous_sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$previousPeriodStart} DAY)
                         AND previous_sales.`created_at` < DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
                 ), 0) AS `previous_revenue`
-            FROM `pos_sales`
+            FROM `pos_sales` AS sales
+            LEFT JOIN (
+                SELECT `sale_id`, SUM(`refund_total`) AS `refunded_total`
+                FROM `pos_refunds`
+                GROUP BY `sale_id`
+            ) AS refunds ON refunds.`sale_id` = sales.`id`
             WHERE {$currentDateFilter}"
         );
         $summary = $summaryResult->fetch_assoc();
 
         $dailySalesResult = $conn->query(
             "SELECT
-                DATE(`created_at`) AS `sales_date`,
-                COUNT(*) AS `sale_count`,
-                COALESCE(SUM(`total`), 0) AS `revenue`
-            FROM `pos_sales`
+                DATE(sales.`created_at`) AS `sales_date`,
+                COALESCE(SUM(
+                    CASE
+                        WHEN sales.`refunded_at` IS NOT NULL
+                            OR sales.`total` <= COALESCE(refunds.`refunded_total`, 0) THEN 0
+                        ELSE 1
+                    END
+                ), 0) AS `sale_count`,
+                COALESCE(SUM(
+                    CASE
+                        WHEN sales.`refunded_at` IS NOT NULL THEN 0
+                        ELSE sales.`total` - COALESCE(refunds.`refunded_total`, 0)
+                    END
+                ), 0) AS `revenue`
+            FROM `pos_sales` AS sales
+            LEFT JOIN (
+                SELECT `sale_id`, SUM(`refund_total`) AS `refunded_total`
+                FROM `pos_refunds`
+                GROUP BY `sale_id`
+            ) AS refunds ON refunds.`sale_id` = sales.`id`
             WHERE {$currentDateFilter}
-            GROUP BY DATE(`created_at`)
+            GROUP BY DATE(sales.`created_at`)
             ORDER BY `sales_date`"
         );
         foreach ($dailySalesResult->fetch_all(MYSQLI_ASSOC) as $day) {
@@ -87,16 +137,26 @@ if ($error === '') {
         $topItemsResult = $conn->query(
             "SELECT
                 items.`item_name`,
-                SUM(items.`quantity`) AS `quantity_sold`,
-                SUM(items.`line_total`) AS `income`
+                SUM(items.`quantity` - COALESCE(item_refunds.`refunded_quantity`, 0)) AS `quantity_sold`,
+                SUM(items.`line_total` - COALESCE(item_refunds.`refunded_total`, 0)) AS `income`
             FROM `pos_sale_items` AS items
             INNER JOIN `pos_sales` AS sales ON sales.`id` = items.`sale_id`
             INNER JOIN `menu_items` AS menu ON menu.`id` = items.`menu_item_id`
+            LEFT JOIN (
+                SELECT
+                    `sale_item_id`,
+                    SUM(`quantity`) AS `refunded_quantity`,
+                    SUM(`line_total`) AS `refunded_total`
+                FROM `pos_refund_items`
+                GROUP BY `sale_item_id`
+            ) AS item_refunds ON item_refunds.`sale_item_id` = items.`id`
             WHERE sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
                 AND sales.`created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)
+                AND sales.`refunded_at` IS NULL
                 AND menu.`category` = 'Main'
                 AND menu.`sub_category` = 'Main'
             GROUP BY items.`menu_item_id`, items.`item_name`
+            HAVING `quantity_sold` > 0
             ORDER BY `income` DESC, `quantity_sold` DESC, items.`item_name` ASC
             LIMIT 10"
         );
@@ -104,27 +164,63 @@ if ($error === '') {
 
         $cashierSalesResult = $conn->query(
             "SELECT
-                `cashier_username`,
-                COUNT(*) AS `sale_count`,
-                SUM(`total`) AS `revenue`
-            FROM `pos_sales`
+                sales.`cashier_username`,
+                COALESCE(SUM(
+                    CASE
+                        WHEN sales.`refunded_at` IS NOT NULL
+                            OR sales.`total` <= COALESCE(refunds.`refunded_total`, 0) THEN 0
+                        ELSE 1
+                    END
+                ), 0) AS `sale_count`,
+                SUM(
+                    CASE
+                        WHEN sales.`refunded_at` IS NOT NULL THEN 0
+                        ELSE sales.`total` - COALESCE(refunds.`refunded_total`, 0)
+                    END
+                ) AS `revenue`
+            FROM `pos_sales` AS sales
+            LEFT JOIN (
+                SELECT `sale_id`, SUM(`refund_total`) AS `refunded_total`
+                FROM `pos_refunds`
+                GROUP BY `sale_id`
+            ) AS refunds ON refunds.`sale_id` = sales.`id`
             WHERE {$currentDateFilter}
-            GROUP BY `cashier_username`
-            ORDER BY `revenue` DESC, `sale_count` DESC, `cashier_username` ASC
+            GROUP BY sales.`cashier_username`
+            ORDER BY `revenue` DESC, `sale_count` DESC, sales.`cashier_username` ASC
             LIMIT 10"
         );
         $cashierSales = $cashierSalesResult->fetch_all(MYSQLI_ASSOC);
 
         $forecastHistoryResult = $conn->query(
             'SELECT
-                DAYOFWEEK(`created_at`) AS `weekday_number`,
-                COALESCE(SUM(`total`), 0) AS `revenue`,
-                COUNT(*) AS `sale_count`,
-                MAX(DATE(`created_at`)) AS `latest_sale_date`
-            FROM `pos_sales`
-            WHERE `created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL 56 DAY)
-                AND `created_at` < CURRENT_DATE
-            GROUP BY DAYOFWEEK(`created_at`)'
+                DAYOFWEEK(sales.`created_at`) AS `weekday_number`,
+                COALESCE(SUM(
+                    CASE
+                        WHEN sales.`refunded_at` IS NOT NULL THEN 0
+                        ELSE sales.`total` - COALESCE(refunds.`refunded_total`, 0)
+                    END
+                ), 0) AS `revenue`,
+                COALESCE(SUM(
+                    CASE
+                        WHEN sales.`refunded_at` IS NOT NULL
+                            OR sales.`total` <= COALESCE(refunds.`refunded_total`, 0) THEN 0
+                        ELSE 1
+                    END
+                ), 0) AS `sale_count`,
+                MAX(CASE
+                    WHEN sales.`refunded_at` IS NULL
+                        AND sales.`total` > COALESCE(refunds.`refunded_total`, 0)
+                    THEN DATE(sales.`created_at`)
+                END) AS `latest_sale_date`
+            FROM `pos_sales` AS sales
+            LEFT JOIN (
+                SELECT `sale_id`, SUM(`refund_total`) AS `refunded_total`
+                FROM `pos_refunds`
+                GROUP BY `sale_id`
+            ) AS refunds ON refunds.`sale_id` = sales.`id`
+            WHERE sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL 56 DAY)
+                AND sales.`created_at` < CURRENT_DATE
+            GROUP BY DAYOFWEEK(sales.`created_at`)'
         );
         foreach ($forecastHistoryResult->fetch_all(MYSQLI_ASSOC) as $weekdaySales) {
             $weekdayNumber = (int) $weekdaySales['weekday_number'];
@@ -136,7 +232,7 @@ if ($error === '') {
                 $latestForecastSaleDate = $weekdaySales['latest_sale_date'];
             }
         }
-    } catch (mysqli_sql_exception $exception) {
+    } catch (RuntimeException $exception) {
         error_log('Unable to load manager sales analytics: ' . $exception->getMessage());
         $error = 'Sales analytics are currently unavailable. Ensure the point-of-sale tables have been initialized, then try again.';
     }

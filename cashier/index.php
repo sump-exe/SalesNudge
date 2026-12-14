@@ -3,69 +3,26 @@ require_once __DIR__ . '/../_session.php';
 requireRole('cashier');
 
 require_once __DIR__ . '/../_conn.php';
+require_once __DIR__ . '/../_pos.php';
 
 $menuAvailabilityColumn = $conn->query("SHOW COLUMNS FROM `menu_items` LIKE 'is_available'");
 if ($menuAvailabilityColumn === false || $menuAvailabilityColumn->num_rows === 0) {
     $conn->query("ALTER TABLE `menu_items` ADD COLUMN `is_available` TINYINT(1) NOT NULL DEFAULT 1");
 }
 
-$conn->query(
-    'CREATE TABLE IF NOT EXISTS `pos_sales` (
-        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-        `cashier_username` VARCHAR(50) NOT NULL,
-        `total` DECIMAL(10,2) NOT NULL,
-        `amount_paid` DECIMAL(10,2) NOT NULL,
-        `change_due` DECIMAL(10,2) NOT NULL,
-        `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (`id`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'
-);
-$conn->query(
-    'CREATE TABLE IF NOT EXISTS `pos_sale_items` (
-        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-        `sale_id` BIGINT UNSIGNED NOT NULL,
-        `menu_item_id` INT NOT NULL,
-        `item_name` VARCHAR(100) NOT NULL,
-        `quantity` INT UNSIGNED NOT NULL,
-        `unit_price` DECIMAL(10,2) NOT NULL,
-        `line_total` DECIMAL(10,2) NOT NULL,
-        PRIMARY KEY (`id`),
-        KEY `idx_pos_sale_items_sale_id` (`sale_id`),
-        CONSTRAINT `fk_pos_sale_items_sale`
-            FOREIGN KEY (`sale_id`) REFERENCES `pos_sales` (`id`) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'
-);
+ensurePosTables($conn);
+
+$error = '';
 
 if (empty($_SESSION['pos_csrf_token'])) {
     $_SESSION['pos_csrf_token'] = bin2hex(random_bytes(32));
 }
 
 $csrfToken = $_SESSION['pos_csrf_token'];
-$error = '';
 $receipt = $_SESSION['pos_receipt'] ?? null;
 unset($_SESSION['pos_receipt']);
-
-function posEscape(string $value): string
-{
-    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-}
-
-function posMoneyToCents(string $amount): ?int
-{
-    if (!preg_match('/^\d{1,8}(?:\.\d{1,2})?$/', $amount)) {
-        return null;
-    }
-
-    $parts = explode('.', $amount, 2);
-    $fraction = str_pad($parts[1] ?? '', 2, '0');
-
-    return ((int) $parts[0] * 100) + (int) $fraction;
-}
-
-function posFormatMoney(int $cents): string
-{
-    return number_format($cents / 100, 2, '.', ',');
-}
+$message = $_SESSION['pos_message'] ?? '';
+unset($_SESSION['pos_message']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $submittedToken = $_POST['csrf_token'] ?? '';
@@ -220,23 +177,14 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
     <title>Point of Sale</title>
 </head>
 <body>
-    <nav class="navbar bg-white border-bottom">
-        <div class="container">
-            <span class="navbar-brand fw-semibold">Point of Sale</span>
-            <div class="d-flex align-items-center gap-3">
-                <span class="text-secondary">Cashier: <?= posEscape((string) ($_SESSION['username'] ?? '')) ?></span>
-                <form method="POST" class="m-0">
-                    <input type="hidden" name="csrf_token" value="<?= posEscape($csrfToken) ?>">
-                    <input type="hidden" name="action" value="logout">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Log out</button>
-                </form>
-            </div>
-        </div>
-    </nav>
+    <?php $activeCashierTab = 'pos'; require __DIR__ . '/_nav.php'; ?>
 
     <main class="container py-4">
         <?php if ($error !== ''): ?>
             <div class="alert alert-danger" role="alert"><?= posEscape($error) ?></div>
+        <?php endif; ?>
+        <?php if ($message !== ''): ?>
+            <div class="alert alert-success" role="status"><?= posEscape($message) ?></div>
         <?php endif; ?>
 
         <?php if (is_array($receipt)): ?>
@@ -353,6 +301,9 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
         </form>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="pos.js"></script>
 </body>
 </html>
