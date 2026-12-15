@@ -3,6 +3,7 @@ require_once __DIR__ . '/../_session.php';
 requireRole('manager');
 
 require_once __DIR__ . '/../_conn.php';
+require_once __DIR__ . '/../_pos.php';
 
 const ORDER_HISTORY_PAGE_SIZE = 10;
 
@@ -26,6 +27,7 @@ function orderHistoryEscape(string $value): string
 }
 
 try {
+    ensurePosRefundSchema($conn);
     $countSql = 'SELECT COUNT(*) AS `total_orders` FROM `pos_sales` AS sales';
     if ($search !== '') {
         $countSql .= " WHERE CAST(sales.`id` AS CHAR) LIKE ?
@@ -59,8 +61,21 @@ try {
             sales.`total`,
             sales.`amount_paid`,
             sales.`change_due`,
-            sales.`created_at`
+            sales.`created_at`,
+            CASE
+                WHEN sales.`refunded_at` IS NOT NULL THEN sales.`total`
+                ELSE COALESCE(refunds.`refund_total`, 0)
+            END AS `refund_total`,
+            COALESCE(latest_refund.`created_at`, sales.`refunded_at`) AS `latest_refund_at`,
+            COALESCE(latest_refund.`cashier_username`, sales.`refunded_by`) AS `refunded_by`,
+            COALESCE(latest_refund.`refund_reason`, sales.`refund_reason`) AS `refund_reason`
         FROM `pos_sales` AS sales
+        LEFT JOIN (
+            SELECT `sale_id`, SUM(`refund_total`) AS `refund_total`, MAX(`id`) AS `latest_refund_id`
+            FROM `pos_refunds`
+            GROUP BY `sale_id`
+        ) AS refunds ON refunds.`sale_id` = sales.`id`
+        LEFT JOIN `pos_refunds` AS latest_refund ON latest_refund.`id` = refunds.`latest_refund_id
         ';
 
     if ($search !== '') {
@@ -107,7 +122,7 @@ try {
         }
         $itemsStmt->close();
     }
-} catch (mysqli_sql_exception $exception) {
+} catch (RuntimeException $exception) {
     error_log('Unable to load manager order history: ' . $exception->getMessage());
     $error = 'Order history is currently unavailable. Ensure the point-of-sale tables have been initialized, then try again.';
 }
@@ -135,7 +150,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>
                 <h1 class="h2 mb-1">Order History</h1>
-                <p class="text-secondary mb-0">Browse completed sales, 10 orders per page.</p>
+                <p class="text-secondary mb-0">Browse sales and refund records, 10 orders per page.</p>
             </div>
         </div>
 
@@ -167,11 +182,12 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                             <th scope="col">Sale Total (PHP)</th>
                             <th scope="col">Amount Paid (PHP)</th>
                             <th scope="col">Change (PHP)</th>
+                            <th scope="col">Refund Status</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if ($sales === []): ?>
-                            <tr><td colspan="10" class="text-center py-4"><?= $search === '' ? 'No orders found.' : 'No orders match your search.' ?></td></tr>
+                            <tr><td colspan="11" class="text-center py-4"><?= $search === '' ? 'No orders found.' : 'No orders match your search.' ?></td></tr>
                         <?php else: ?>
                             <?php foreach ($sales as $sale): ?>
                                 <?php $lineItems = $itemsBySale[(int) $sale['sale_id']] ?? []; ?>
@@ -192,6 +208,16 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                             <td rowspan="<?= $lineCount ?>" class="text-nowrap">₱<?= orderHistoryEscape(number_format((float) $sale['total'], 2)) ?></td>
                                             <td rowspan="<?= $lineCount ?>" class="text-nowrap">₱<?= orderHistoryEscape(number_format((float) $sale['amount_paid'], 2)) ?></td>
                                             <td rowspan="<?= $lineCount ?>" class="text-nowrap">₱<?= orderHistoryEscape(number_format((float) $sale['change_due'], 2)) ?></td>
+                                            <td rowspan="<?= $lineCount ?>">
+                                                <?php if ((float) $sale['refund_total'] <= 0): ?>
+                                                    <span class="badge text-bg-success">Completed</span>
+                                                <?php else: ?>
+                                                    <span class="badge text-bg-warning"><?= (float) $sale['refund_total'] >= (float) $sale['total'] ? 'Refunded' : 'Partial refund' ?></span>
+                                                    <div class="small mt-1">₱<?= orderHistoryEscape(number_format((float) $sale['refund_total'], 2)) ?> returned</div>
+                                                    <div class="small">By <?= orderHistoryEscape((string) $sale['refunded_by']) ?> · <?= orderHistoryEscape((string) $sale['latest_refund_at']) ?></div>
+                                                    <div class="small">Reason: <?= orderHistoryEscape((string) $sale['refund_reason']) ?></div>
+                                                <?php endif; ?>
+                                            </td>
                                         <?php endif; ?>
                                     </tr>
                                 <?php endfor; ?>
@@ -213,7 +239,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                     <strong>Sale #<?= (int) $sale['sale_id'] ?></strong>
                                     <strong class="text-nowrap">₱<?= orderHistoryEscape(number_format((float) $sale['total'], 2)) ?></strong>
                                 </span>
-                                <span class="order-mobile-sale-meta"><?= orderHistoryEscape($sale['created_at']) ?> · <?= orderHistoryEscape($sale['cashier_username']) ?></span>
+                                <span class="order-mobile-sale-meta"><?= orderHistoryEscape($sale['created_at']) ?> · <?= orderHistoryEscape($sale['cashier_username']) ?><?= (float) $sale['refund_total'] > 0 ? ' · Refunded' : '' ?></span>
                             </summary>
                             <div class="order-mobile-sale-details">
                                 <?php if ($lineItems === []): ?>
@@ -236,6 +262,13 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                     <div><dt>Amount paid</dt><dd>₱<?= orderHistoryEscape(number_format((float) $sale['amount_paid'], 2)) ?></dd></div>
                                     <div><dt>Change</dt><dd>₱<?= orderHistoryEscape(number_format((float) $sale['change_due'], 2)) ?></dd></div>
                                 </dl>
+                                <?php if ((float) $sale['refund_total'] > 0): ?>
+                                    <p class="small text-danger mt-3 mb-0">
+                                        Refund total: ₱<?= orderHistoryEscape(number_format((float) $sale['refund_total'], 2)) ?>.
+                                        Refunded by <?= orderHistoryEscape((string) $sale['refunded_by']) ?> on <?= orderHistoryEscape((string) $sale['latest_refund_at']) ?>.
+                                        Reason: <?= orderHistoryEscape((string) $sale['refund_reason']) ?>
+                                    </p>
+                                <?php endif; ?>
                             </div>
                         </details>
                     <?php endforeach; ?>

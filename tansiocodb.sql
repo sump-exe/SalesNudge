@@ -99,7 +99,10 @@ CREATE TABLE `pos_sales` (
   `total` decimal(10,2) NOT NULL,
   `amount_paid` decimal(10,2) NOT NULL,
   `change_due` decimal(10,2) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `refunded_at` timestamp NULL DEFAULT NULL,
+  `refunded_by` varchar(50) DEFAULT NULL,
+  `refund_reason` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -19143,6 +19146,44 @@ ALTER TABLE `users`
 --
 ALTER TABLE `pos_sale_items`
   ADD CONSTRAINT `fk_pos_sale_items_sale` FOREIGN KEY (`sale_id`) REFERENCES `pos_sales` (`id`) ON DELETE CASCADE;
+
+--
+-- Table structure for table `pos_refunds`
+--
+
+CREATE TABLE `pos_refunds` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sale_id` bigint(20) UNSIGNED NOT NULL,
+  `cashier_username` varchar(50) NOT NULL,
+  `refund_total` decimal(10,2) NOT NULL,
+  `refund_reason` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_pos_refunds_sale_id` (`sale_id`),
+  CONSTRAINT `fk_pos_refunds_sale`
+    FOREIGN KEY (`sale_id`) REFERENCES `pos_sales` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Table structure for table `pos_refund_items`
+--
+
+CREATE TABLE `pos_refund_items` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `refund_id` bigint(20) UNSIGNED NOT NULL,
+  `sale_item_id` bigint(20) UNSIGNED NOT NULL,
+  `quantity` int(10) UNSIGNED NOT NULL,
+  `unit_price` decimal(10,2) NOT NULL,
+  `line_total` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pos_refund_items_refund_sale_item` (`refund_id`, `sale_item_id`),
+  KEY `idx_pos_refund_items_sale_item_id` (`sale_item_id`),
+  CONSTRAINT `fk_pos_refund_items_refund`
+    FOREIGN KEY (`refund_id`) REFERENCES `pos_refunds` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_pos_refund_items_sale_item`
+    FOREIGN KEY (`sale_item_id`) REFERENCES `pos_sale_items` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

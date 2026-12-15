@@ -3,6 +3,7 @@ require_once __DIR__ . '/../_session.php';
 requireRole('manager');
 
 require_once __DIR__ . '/../_conn.php';
+require_once __DIR__ . '/../_pos.php';
 
 if (empty($_SESSION['manager_csrf_token'])) {
     $_SESSION['manager_csrf_token'] = bin2hex(random_bytes(32));
@@ -28,41 +29,74 @@ $summary = null;
 $topItems = [];
 
 try {
+    ensurePosRefundSchema($conn);
     $summaryResult = $conn->query(
         'SELECT
-            COUNT(*) AS `sale_count`,
-            COALESCE(SUM(`total`), 0) AS `revenue`,
+            COALESCE(SUM(
+                CASE
+                    WHEN sales.`refunded_at` IS NOT NULL
+                        OR sales.`total` <= COALESCE(refunds.`refunded_total`, 0) THEN 0
+                    ELSE 1
+                END
+            ), 0) AS `sale_count`,
+            COALESCE(SUM(
+                CASE
+                    WHEN sales.`refunded_at` IS NOT NULL THEN 0
+                    ELSE sales.`total` - COALESCE(refunds.`refunded_total`, 0)
+                END
+            ), 0) AS `revenue`,
             COALESCE((
-                SELECT SUM(items.`quantity`)
+                SELECT SUM(items.`quantity` - COALESCE(item_refunds.`refunded_quantity`, 0))
                 FROM `pos_sale_items` AS items
                 INNER JOIN `pos_sales` AS item_sales ON item_sales.`id` = items.`sale_id`
+                LEFT JOIN (
+                    SELECT `sale_item_id`, SUM(`quantity`) AS `refunded_quantity`
+                    FROM `pos_refund_items`
+                    GROUP BY `sale_item_id`
+                ) AS item_refunds ON item_refunds.`sale_item_id` = items.`id`
                 WHERE item_sales.`created_at` >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 31 DAY)
                     AND item_sales.`created_at` <= CURRENT_TIMESTAMP
+                    AND item_sales.`refunded_at` IS NULL
             ), 0) AS `units_sold`
-        FROM `pos_sales`
-        WHERE `created_at` >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 31 DAY)
-            AND `created_at` <= CURRENT_TIMESTAMP'
+        FROM `pos_sales` AS sales
+        LEFT JOIN (
+            SELECT `sale_id`, SUM(`refund_total`) AS `refunded_total`
+            FROM `pos_refunds`
+            GROUP BY `sale_id`
+        ) AS refunds ON refunds.`sale_id` = sales.`id`
+        WHERE sales.`created_at` >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 31 DAY)
+            AND sales.`created_at` <= CURRENT_TIMESTAMP'
     );
     $summary = $summaryResult->fetch_assoc();
 
     $topItemsResult = $conn->query(
         'SELECT
             items.`item_name`,
-            SUM(items.`quantity`) AS `quantity_sold`,
-            SUM(items.`line_total`) AS `income`
+            SUM(items.`quantity` - COALESCE(item_refunds.`refunded_quantity`, 0)) AS `quantity_sold`,
+            SUM(items.`line_total` - COALESCE(item_refunds.`refunded_total`, 0)) AS `income`
         FROM `pos_sale_items` AS items
         INNER JOIN `pos_sales` AS sales ON sales.`id` = items.`sale_id`
         INNER JOIN `menu_items` AS menu ON menu.`id` = items.`menu_item_id`
+        LEFT JOIN (
+            SELECT
+                `sale_item_id`,
+                SUM(`quantity`) AS `refunded_quantity`,
+                SUM(`line_total`) AS `refunded_total`
+            FROM `pos_refund_items`
+            GROUP BY `sale_item_id`
+        ) AS item_refunds ON item_refunds.`sale_item_id` = items.`id`
         WHERE sales.`created_at` >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 31 DAY)
             AND sales.`created_at` <= CURRENT_TIMESTAMP
+            AND sales.`refunded_at` IS NULL
             AND menu.`category` = \'Main\'
             AND menu.`sub_category` = \'Main\'
         GROUP BY items.`menu_item_id`, items.`item_name`
+        HAVING `quantity_sold` > 0
         ORDER BY `income` DESC, `quantity_sold` DESC, items.`item_name` ASC
         LIMIT 10'
     );
     $topItems = $topItemsResult->fetch_all(MYSQLI_ASSOC);
-} catch (mysqli_sql_exception $exception) {
+} catch (RuntimeException $exception) {
     error_log('Unable to load manager sales summary: ' . $exception->getMessage());
     $error = 'Sales data is currently unavailable. Ensure the point-of-sale tables have been initialized, then try again.';
 }
