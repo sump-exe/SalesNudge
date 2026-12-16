@@ -21,7 +21,7 @@
                     <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
                     <li class="nav-item"><a class="nav-link" href="#gallery">Gallery</a></li>
                     <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
-                    <li class="nav-item ms-lg-2"><a class="btn btn-primary" href="login.php">employer Login</a></li>
+                    <li class="nav-item ms-lg-2"><a class="btn btn-primary" href="login.php">Employee Login</a></li>
                 </ul>
             </div>
         </div>
