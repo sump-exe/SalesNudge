@@ -99,8 +99,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'id' => $itemId,
                     'name' => $itemName,
                     'quantity' => $quantity,
-                    'unit_price' => posFormatMoney($unitPriceCents),
-                    'line_total' => posFormatMoney($lineTotalCents),
+                    'unit_price' => posFormatDecimal($unitPriceCents),
+                    'line_total' => posFormatDecimal($lineTotalCents),
                 ];
             }
 
@@ -112,9 +112,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($error === '') {
                 $changeCents = $amountPaidCents - $totalCents;
-                $total = posFormatMoney($totalCents);
-                $amountPaid = posFormatMoney($amountPaidCents);
-                $changeDue = posFormatMoney($changeCents);
+                $total = posFormatDecimal($totalCents);
+                $amountPaid = posFormatDecimal($amountPaidCents);
+                $changeDue = posFormatDecimal($changeCents);
                 $cashierUsername = (string) ($_SESSION['username'] ?? '');
 
                 $conn->begin_transaction();
@@ -169,9 +169,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     $totalCents = $persistedTotalCents;
                     $changeCents = $amountPaidCents - $totalCents;
-                    $total = posFormatMoney($totalCents);
-                    $amountPaid = posFormatMoney($amountPaidCents);
-                    $changeDue = posFormatMoney($changeCents);
+                    $total = posFormatDecimal($totalCents);
+                    $amountPaid = posFormatDecimal($amountPaidCents);
+                    $changeDue = posFormatDecimal($changeCents);
                     $saleUpdate = $conn->prepare(
                         'UPDATE `pos_sales` SET `total` = ?, `amount_paid` = ?, `change_due` = ? WHERE `id` = ?'
                     );
@@ -241,17 +241,17 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
                                     <tr>
                                         <td><?= posEscape($item['name']) ?></td>
                                         <td><?= (int) $item['quantity'] ?></td>
-                                        <td>&#8369;<?= posEscape($item['unit_price']) ?></td>
-                                        <td class="text-end">&#8369;<?= posEscape($item['line_total']) ?></td>
+                                        <td>&#8369;<?= posEscape(number_format((float) $item['unit_price'], 2)) ?></td>
+                                        <td class="text-end">&#8369;<?= posEscape(number_format((float) $item['line_total'], 2)) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
                     <div class="ms-auto cash-payment">
-                        <div class="d-flex justify-content-between"><span>Total</span><strong>₱<?= posEscape($receipt['total']) ?></strong></div>
-                        <div class="d-flex justify-content-between"><span>Paid</span><span>₱<?= posEscape($receipt['amount_paid']) ?></span></div>
-                        <div class="d-flex justify-content-between"><span>Change</span><span>₱<?= posEscape($receipt['change_due']) ?></span></div>
+                        <div class="d-flex justify-content-between"><span>Total</span><strong>₱<?= posEscape(number_format((float) $receipt['total'], 2)) ?></strong></div>
+                        <div class="d-flex justify-content-between"><span>Paid</span><span>₱<?= posEscape(number_format((float) $receipt['amount_paid'], 2)) ?></span></div>
+                        <div class="d-flex justify-content-between"><span>Change</span><span>₱<?= posEscape(number_format((float) $receipt['change_due'], 2)) ?></span></div>
                     </div>
                 </div>
             </section>

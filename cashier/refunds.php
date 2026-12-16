@@ -140,8 +140,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'refun
                             $refundLines[] = [
                                 'id' => $saleItemId,
                                 'quantity' => $quantity,
-                                'unit_price' => posFormatMoney($unitPriceCents),
-                                'line_total' => posFormatMoney($lineCents),
+                                'unit_price' => posFormatDecimal($unitPriceCents),
+                                'line_total' => posFormatDecimal($lineCents),
                             ];
                         }
 
@@ -149,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'refun
                             $conn->rollback();
                             $transactionStarted = false;
                         } else {
-                            $refundTotal = posFormatMoney($refundCents);
+                            $refundTotal = posFormatDecimal($refundCents);
                             $cashierUsername = (string) ($_SESSION['username'] ?? '');
                             $refundInsert = $conn->prepare(
                                 'INSERT INTO `pos_refunds`
@@ -203,7 +203,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'refun
                             $conn->commit();
                             $transactionStarted = false;
                             $_SESSION['pos_message'] = 'Refund recorded for Sale #' . $saleId . '. Return ₱'
-                                . $refundTotal . ' to the customer.';
+                                . posFormatMoney($refundCents) . ' to the customer.';
                             header('Location: ' . ($isManager ? '../manager/orderHistory.php' : 'refunds.php'));
                             exit;
                         }

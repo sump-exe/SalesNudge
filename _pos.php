@@ -22,6 +22,11 @@ function posFormatMoney(int $cents): string
     return number_format($cents / 100, 2, '.', ',');
 }
 
+function posFormatDecimal(int $cents): string
+{
+    return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+}
+
 function ensurePosTables(mysqli $conn): void
 {
     $conn->query(
