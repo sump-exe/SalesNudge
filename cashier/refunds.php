@@ -326,6 +326,8 @@ if ($refundSetupAvailable) {
                                                     data-bs-target="#refundModal"
                                                     data-refund-sale-id="<?= (int) $sale['id'] ?>"
                                                 >Refund</button>
+                                            <?php elseif ($sale['refunded_at'] !== null || $refundedTotalCents >= $saleTotalCents): ?>
+                                                <button type="button" class="btn btn-sm btn-secondary" disabled>Refunded</button>
                                             <?php else: ?>
                                                 <span class="text-secondary">No refundable amount</span>
                                             <?php endif; ?>

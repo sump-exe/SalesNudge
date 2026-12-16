@@ -243,7 +243,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                                         data-refund-sale-id="<?= (int) $sale['sale_id'] ?>"
                                                     >Refund</button>
                                                 <?php else: ?>
-                                                    <span class="text-secondary">—</span>
+                                                    <button type="button" class="btn btn-sm btn-secondary" disabled>Refunded</button>
                                                 <?php endif; ?>
                                             </td>
                                         <?php endif; ?>
@@ -309,6 +309,8 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                         data-bs-target="#refundModal"
                                         data-refund-sale-id="<?= (int) $sale['sale_id'] ?>"
                                     >Refund</button>
+                                <?php else: ?>
+                                    <button type="button" class="btn btn-sm btn-secondary mt-3" disabled>Refunded</button>
                                 <?php endif; ?>
                             </div>
                         </details>
