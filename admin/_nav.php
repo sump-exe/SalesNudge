@@ -26,7 +26,7 @@ $adminNavLinks = [
                     </li>
                 <?php endforeach; ?>
             </ul>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 sn-nav-account">
                 <span class="text-secondary small"><?= htmlspecialchars((string) ($_SESSION['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
                 <!-- Ang admin/index.php ang nagha-handle ng logout (action=logout) -->
                 <form method="POST" action="index.php" class="m-0">

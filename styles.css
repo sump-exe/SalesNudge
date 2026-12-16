@@ -253,29 +253,34 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
 
 /* Sa maliit na screen, walang underline kasi nakapila pababa ang links */
 @media (max-width: 767.98px) {
-    .sn-navbar .nav-link.active {
+    .sn-navbar .nav-link.active,
+    .sn-cashier-navbar .nav-link.active {
         border-bottom-color: transparent;
         border-left: 3px solid var(--tr-gold);
         padding-left: .6rem;
     }
 
-    .sn-navbar > .container {
+    .sn-navbar > .container,
+    .sn-cashier-navbar > .container {
         flex-wrap: wrap;
     }
 
-    .sn-navbar .navbar-collapse {
+    .sn-navbar .navbar-collapse,
+    .sn-cashier-navbar .navbar-collapse {
         flex-basis: 100%;
         flex-direction: column;
         align-items: stretch;
         padding-top: .5rem;
     }
 
-    .sn-navbar .navbar-collapse.show {
+    .sn-navbar .navbar-collapse.show,
+    .sn-cashier-navbar .navbar-collapse.show {
         display: flex;
         flex-direction: column;
     }
 
-    .sn-navbar .navbar-collapse > .navbar-nav {
+    .sn-navbar .navbar-collapse > .navbar-nav,
+    .sn-cashier-navbar .navbar-collapse > .navbar-nav {
         width: 100%;
         flex-direction: column;
         align-items: stretch;
@@ -284,17 +289,40 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
     }
 
     .sn-navbar .navbar-nav .nav-item,
-    .sn-navbar .navbar-nav .nav-link {
+    .sn-navbar .navbar-nav .nav-link,
+    .sn-cashier-navbar .navbar-nav .nav-item,
+    .sn-cashier-navbar .navbar-nav .nav-link {
         width: 100%;
     }
 
-    .sn-navbar .navbar-nav .nav-link {
+    .sn-navbar .navbar-nav .nav-link,
+    .sn-cashier-navbar .navbar-nav .nav-link {
+        display: flex;
+        align-items: center;
         padding: .65rem .75rem;
+        min-height: 2.75rem;
+        border-radius: .35rem;
+        transition: color .18s ease, background-color .18s ease, border-color .18s ease;
     }
 
-    .sn-navbar .navbar-collapse > .d-flex {
+    .sn-navbar .navbar-nav .nav-link:hover,
+    .sn-navbar .navbar-nav .nav-link:active,
+    .sn-cashier-navbar .navbar-nav .nav-link:hover,
+    .sn-cashier-navbar .navbar-nav .nav-link:active {
+        background-color: rgba(123, 30, 18, .07);
+    }
+
+    .sn-navbar .navbar-nav .nav-link:focus-visible,
+    .sn-cashier-navbar .navbar-nav .nav-link:focus-visible {
+        outline: 2px solid var(--tr-red);
+        outline-offset: 2px;
+    }
+
+    .sn-navbar .navbar-collapse > .sn-nav-account,
+    .sn-cashier-navbar .navbar-collapse > .sn-nav-account {
         width: 100%;
-        justify-content: space-between;
+        justify-content: flex-end;
+        margin-left: 0 !important;
         padding: .5rem .75rem .25rem;
         border-top: 1px solid var(--tr-line);
     }
@@ -306,12 +334,20 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
         padding-bottom: .35rem;
     }
 
-    .sn-cashier-navbar > .container > .d-flex {
-        flex: 1 1 100%;
-        justify-content: flex-end;
-        flex-wrap: wrap;
-        row-gap: .5rem;
+    .sn-cashier-navbar .navbar-brand {
+        color: var(--tr-maroon);
     }
+
+    .sn-cashier-navbar .nav-link {
+        color: var(--tr-text);
+        border-bottom: 3px solid transparent;
+    }
+
+    .sn-cashier-navbar .nav-link:hover,
+    .sn-cashier-navbar .nav-link:focus {
+        color: var(--tr-red);
+    }
+
 }
 
 /* ----- Admin Sessions page (admin/_sessions_view.php) ----- */
@@ -693,6 +729,41 @@ body { background: var(--tr-cream); }
 .cash-payment { max-width: 18rem; }
 .cart-quantity { width: 4.4rem; min-width: 4.4rem; padding-right: .35rem; padding-left: .35rem; text-align: center; }
 .cart-quantity:focus { z-index: 2; }
+.pos-add-toast {
+    position: fixed;
+    z-index: 1080;
+    top: calc(4.5rem + env(safe-area-inset-top));
+    right: max(1rem, env(safe-area-inset-right));
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    width: min(22rem, calc(100vw - 2rem));
+    padding: .8rem 1rem;
+    border: 1px solid rgba(255, 247, 235, .2);
+    border-left: 4px solid var(--tr-gold);
+    border-radius: .7rem;
+    background: var(--tr-maroon);
+    color: #fff7eb;
+    font-weight: 650;
+    box-shadow: 0 .75rem 1.8rem rgba(43, 22, 18, .24);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-.5rem);
+    transition: opacity .18s ease, transform .18s ease;
+}
+.pos-add-toast.is-visible { opacity: 1; transform: translateY(0); }
+.pos-add-toast-icon {
+    display: grid;
+    width: 1.65rem;
+    height: 1.65rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--tr-gold);
+    color: var(--tr-maroon);
+    font-size: 1rem;
+    line-height: 1;
+}
 .manager-revenue-card { border-color: rgba(158, 42, 31, .35); background: linear-gradient(140deg, #fffaf2, #fff0d6); box-shadow: 0 .6rem 1.5rem rgba(94, 22, 13, .1); }
 .manager-revenue-card .h3 { color: var(--tr-maroon); font-size: clamp(1.75rem, 3vw, 2.4rem); font-weight: 800; letter-spacing: -.035em; }
 .order-search { display: flex; flex-wrap: wrap; gap: .5rem; max-width: 52rem; }
@@ -711,6 +782,12 @@ body { background: var(--tr-cream); }
 
 /* Phone at tablet: nasa ibaba ng menu ang cart kaya gagawin itong bottom sheet */
 @media (max-width: 991.98px) {
+    .pos-add-toast {
+        top: auto;
+        right: 1rem;
+        bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+
     /* Para hindi matakpan ng cart bar ang mga huling item sa menu */
     #checkout-form { padding-bottom: 5.5rem; }
     .navbar .btn { min-height: 2.75rem; white-space: nowrap; }
@@ -805,20 +882,24 @@ body { background: var(--tr-cream); }
 
 /* Keep the Admin and Manager collapse menus below their mobile header row. */
 @media (max-width: 575.98px) {
-    .sn-navbar > .container {
+    .sn-navbar > .container,
+    .sn-cashier-navbar > .container {
         flex-wrap: wrap;
         gap: .5rem;
     }
 
-    .sn-navbar .navbar-brand {
+    .sn-navbar .navbar-brand,
+    .sn-cashier-navbar .navbar-brand {
         margin-right: auto;
     }
 
-    .sn-navbar .navbar-toggler {
+    .sn-navbar .navbar-toggler,
+    .sn-cashier-navbar .navbar-toggler {
         margin-left: auto;
     }
 
-    .sn-navbar .navbar-collapse {
+    .sn-navbar .navbar-collapse,
+    .sn-cashier-navbar .navbar-collapse {
         flex: 0 0 100%;
         width: 100%;
     }
@@ -996,7 +1077,7 @@ body { background: var(--tr-cream); }
     .restaurant-home *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .cart-panel, .cart-backdrop { transition: none !important; }
+    .cart-panel, .cart-backdrop, .pos-add-toast { transition: none !important; }
 }
 
 /* ===== Tansioco landing page motion and photo viewer ===== */

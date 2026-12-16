@@ -14,6 +14,7 @@
     const cartOpen = document.getElementById('cart-open');
     const cartClose = document.getElementById('cart-close');
     const cartBackdrop = document.getElementById('cart-backdrop');
+    const cartAddToast = document.getElementById('cart-add-toast');
     const barCount = document.getElementById('bar-count');
     const barTotal = document.getElementById('bar-total');
     const phoneQuery = window.matchMedia('(max-width: 991.98px)');
@@ -25,6 +26,26 @@
         cartBar
     ].filter(Boolean);
     let cartReturnFocus = null;
+    let cartAddToastTimer = null;
+    let cartAddToastHideTimer = null;
+
+    function showCartAddToast() {
+        if (!cartAddToast) return;
+
+        window.clearTimeout(cartAddToastTimer);
+        window.clearTimeout(cartAddToastHideTimer);
+        cartAddToast.hidden = false;
+        cartAddToast.classList.remove('is-visible');
+        void cartAddToast.offsetWidth;
+        cartAddToast.classList.add('is-visible');
+
+        cartAddToastTimer = window.setTimeout(() => {
+            cartAddToast.classList.remove('is-visible');
+            cartAddToastHideTimer = window.setTimeout(() => {
+                cartAddToast.hidden = true;
+            }, 180);
+        }, 1800);
+    }
 
     function setCartBackgroundInert(isInert) {
         cartBackground.forEach((element) => {
@@ -180,9 +201,11 @@
             const id = button.dataset.productId;
             const priceCents = Math.round(Number(button.dataset.productPrice) * 100);
             const current = cart.get(id);
+            let addedSuccessfully = true;
 
             if (current) {
                 if (current.quantity < 999) current.quantity += 1;
+                else addedSuccessfully = false;
             } else {
                 cart.set(id, {
                     name: button.dataset.productName,
@@ -191,6 +214,7 @@
                 });
             }
             renderCart();
+            if (addedSuccessfully && cart.has(id)) showCartAddToast();
         });
     });
 

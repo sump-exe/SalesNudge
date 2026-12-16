@@ -177,23 +177,12 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
     <title>Point of Sale</title>
 </head>
 <body>
-<<<<<<< HEAD
-    <nav class="navbar bg-white border-bottom sn-cashier-navbar" aria-label="Cashier navigation">
-        <div class="container">
-            <span class="navbar-brand fw-semibold">Point of Sale</span>
-            <div class="d-flex align-items-center gap-3">
-                <span class="text-secondary"><?= posEscape((string) ($_SESSION['username'] ?? '')) ?></span>
-                <form method="POST" class="m-0">
-                    <input type="hidden" name="csrf_token" value="<?= posEscape($csrfToken) ?>">
-                    <input type="hidden" name="action" value="logout">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Log out</button>
-                </form>
-            </div>
-        </div>
-    </nav>
-=======
     <?php $activeCashierTab = 'pos'; require __DIR__ . '/_nav.php'; ?>
->>>>>>> c8a333dc9d536ea658b54350a3145dcf98e88b76
+
+    <div id="cart-add-toast" class="pos-add-toast" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <span class="pos-add-toast-icon" aria-hidden="true">✓</span>
+        <span>Item added to order!</span>
+    </div>
 
     <main class="container py-4">
         <?php if ($error !== ''): ?>
@@ -316,8 +305,6 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
             </div>
         </form>
     </main>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="pos.js"></script>

@@ -1,7 +1,7 @@
 <?php
 $activeCashierTab = $activeCashierTab ?? 'pos';
 ?>
-<nav class="navbar navbar-expand-md bg-white border-bottom">
+<nav class="navbar navbar-expand-md bg-white border-bottom sn-cashier-navbar" aria-label="Cashier navigation">
     <div class="container">
         <a class="navbar-brand fw-semibold" href="index.php">Tansioco <span class="text-secondary">Cashier</span></a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#cashierNavigation" aria-controls="cashierNavigation" aria-expanded="false" aria-label="Toggle cashier navigation">
@@ -16,7 +16,7 @@ $activeCashierTab = $activeCashierTab ?? 'pos';
                     <a class="nav-link<?= $activeCashierTab === 'refunds' ? ' active' : '' ?>" href="refunds.php"<?= $activeCashierTab === 'refunds' ? ' aria-current="page"' : '' ?>>Refunds</a>
                 </li>
             </ul>
-            <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2 ms-auto sn-nav-account">
                 <span class="text-secondary"><?= htmlspecialchars((string) ($_SESSION['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
                 <form method="POST" action="index.php" class="m-0">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($_SESSION['pos_csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
