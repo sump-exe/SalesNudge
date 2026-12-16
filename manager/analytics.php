@@ -10,13 +10,15 @@ if (empty($_SESSION['manager_csrf_token'])) {
 }
 
 $periodOptions = [
+    'all' => 'All time',
     '7' => 'Last 7 days',
     '30' => 'Last 30 days',
     '90' => 'Last 90 days',
 ];
-$requestedPeriod = $_GET['period'] ?? '30';
-$period = is_string($requestedPeriod) && isset($periodOptions[$requestedPeriod]) ? $requestedPeriod : '30';
-$periodDays = (int) $period;
+$requestedPeriod = $_GET['period'] ?? 'all';
+$period = is_string($requestedPeriod) && isset($periodOptions[$requestedPeriod]) ? $requestedPeriod : 'all';
+$isAllTime = $period === 'all';
+$periodDays = $isAllTime ? 30 : (int) $period;
 $periodDaysMinusOne = $periodDays - 1;
 $previousPeriodStart = ($periodDays * 2) - 1;
 
@@ -43,8 +45,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($error === '') {
-    $currentDateFilter = "sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
-        AND sales.`created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)";
+    $currentDateFilter = $isAllTime
+        ? '1 = 1'
+        : "sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
+            AND sales.`created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)";
+    $currentItemDateFilter = $isAllTime
+        ? '1 = 1'
+        : "item_sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
+            AND item_sales.`created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)";
+    $salesDateExpression = $isAllTime
+        ? "DATE_FORMAT(sales.`created_at`, '%Y-%m')"
+        : 'DATE(sales.`created_at`)';
 
     try {
         ensurePosRefundSchema($conn);
@@ -74,8 +85,7 @@ if ($error === '') {
                         FROM `pos_refund_items`
                         GROUP BY `sale_item_id`
                     ) AS item_refunds ON item_refunds.`sale_item_id` = items.`id`
-                    WHERE item_sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
-                        AND item_sales.`created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)
+                    WHERE {$currentItemDateFilter}
                         AND item_sales.`refunded_at` IS NULL
                 ), 0) AS `units_sold`,
                 COALESCE((
@@ -106,7 +116,7 @@ if ($error === '') {
 
         $dailySalesResult = $conn->query(
             "SELECT
-                DATE(sales.`created_at`) AS `sales_date`,
+                {$salesDateExpression} AS `sales_date`,
                 COALESCE(SUM(
                     CASE
                         WHEN sales.`refunded_at` IS NOT NULL
@@ -127,7 +137,7 @@ if ($error === '') {
                 GROUP BY `sale_id`
             ) AS refunds ON refunds.`sale_id` = sales.`id`
             WHERE {$currentDateFilter}
-            GROUP BY DATE(sales.`created_at`)
+            GROUP BY {$salesDateExpression}
             ORDER BY `sales_date`"
         );
         foreach ($dailySalesResult->fetch_all(MYSQLI_ASSOC) as $day) {
@@ -150,8 +160,7 @@ if ($error === '') {
                 FROM `pos_refund_items`
                 GROUP BY `sale_item_id`
             ) AS item_refunds ON item_refunds.`sale_item_id` = items.`id`
-            WHERE sales.`created_at` >= DATE_SUB(CURRENT_DATE, INTERVAL {$periodDaysMinusOne} DAY)
-                AND sales.`created_at` < DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)
+            WHERE {$currentDateFilter}
                 AND sales.`refunded_at` IS NULL
                 AND menu.`category` = 'Main'
                 AND menu.`sub_category` = 'Main'
@@ -242,24 +251,52 @@ $today = new DateTimeImmutable('today', new DateTimeZone('Asia/Manila'));
 $trend = [];
 $bestDay = null;
 $maxRevenue = 0.0;
-for ($daysAgo = $periodDaysMinusOne; $daysAgo >= 0; $daysAgo--) {
-    $day = $today->modify("-{$daysAgo} days");
-    $dateKey = $day->format('Y-m-d');
-    $revenue = isset($dailySales[$dateKey]) ? (float) $dailySales[$dateKey]['revenue'] : 0.0;
-    $trend[] = [
-        'date' => $day,
-        'revenue' => $revenue,
-        'sale_count' => isset($dailySales[$dateKey]) ? (int) $dailySales[$dateKey]['sale_count'] : 0,
-    ];
+if ($isAllTime) {
+    $months = array_keys($dailySales);
+    sort($months);
+    if ($months !== []) {
+        $timezone = new DateTimeZone('Asia/Manila');
+        $month = DateTimeImmutable::createFromFormat('!Y-m', $months[0], $timezone);
+        $lastMonthKey = max($months[count($months) - 1], $today->format('Y-m'));
+        $lastMonth = DateTimeImmutable::createFromFormat('!Y-m', $lastMonthKey, $timezone);
+        while ($month !== false && $month <= $lastMonth) {
+            $monthKey = $month->format('Y-m');
+            $revenue = isset($dailySales[$monthKey]) ? (float) $dailySales[$monthKey]['revenue'] : 0.0;
+            $trend[] = [
+                'date' => $month,
+                'revenue' => $revenue,
+                'sale_count' => isset($dailySales[$monthKey]) ? (int) $dailySales[$monthKey]['sale_count'] : 0,
+            ];
 
-    if ($revenue > $maxRevenue) {
-        $maxRevenue = $revenue;
-        $bestDay = $day;
+            if ($revenue > $maxRevenue) {
+                $maxRevenue = $revenue;
+                $bestDay = $month;
+            }
+            $month = $month->modify('+1 month');
+        }
+    }
+} else {
+    for ($daysAgo = $periodDaysMinusOne; $daysAgo >= 0; $daysAgo--) {
+        $day = $today->modify("-{$daysAgo} days");
+        $dateKey = $day->format('Y-m-d');
+        $revenue = isset($dailySales[$dateKey]) ? (float) $dailySales[$dateKey]['revenue'] : 0.0;
+        $trend[] = [
+            'date' => $day,
+            'revenue' => $revenue,
+            'sale_count' => isset($dailySales[$dateKey]) ? (int) $dailySales[$dateKey]['sale_count'] : 0,
+        ];
+
+        if ($revenue > $maxRevenue) {
+            $maxRevenue = $revenue;
+            $bestDay = $day;
+        }
     }
 }
 
 $chartScale = $maxRevenue > 0 ? $maxRevenue : 1.0;
-$chartLabelInterval = $periodDays <= 7 ? 1 : ($periodDays <= 30 ? 5 : 14);
+$chartLabelInterval = $isAllTime
+    ? max(1, (int) ceil(count($trend) / 12))
+    : ($periodDays <= 7 ? 1 : ($periodDays <= 30 ? 5 : 14));
 $forecast = [];
 $forecastRevenue = 0.0;
 $forecastSaleCount = 0.0;
@@ -288,7 +325,9 @@ $unitsSold = (int) ($summary['units_sold'] ?? 0);
 $previousRevenue = (float) ($summary['previous_revenue'] ?? 0);
 $averageSale = $saleCount > 0 ? $revenue / $saleCount : 0;
 
-if ($previousRevenue > 0) {
+if ($isAllTime) {
+    $comparisonText = 'All recorded sales';
+} elseif ($previousRevenue > 0) {
     $revenueChange = (($revenue - $previousRevenue) / $previousRevenue) * 100;
     if ($revenueChange > 0) {
         $comparisonText = number_format($revenueChange, 1) . '% higher than the previous ' . $periodDays . ' days';
@@ -373,8 +412,12 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                         <button type="submit" class="btn btn-primary">Update report</button>
                     </div>
                     <p class="col-12 mb-0 text-secondary small">
-                        <?= analyticsEscape($today->modify("-{$periodDaysMinusOne} days")->format('M j, Y')) ?>
-                        through <?= analyticsEscape($today->format('M j, Y')) ?>
+                        <?php if ($isAllTime): ?>
+                            All recorded sales
+                        <?php else: ?>
+                            <?= analyticsEscape($today->modify("-{$periodDaysMinusOne} days")->format('M j, Y')) ?>
+                            through <?= analyticsEscape($today->format('M j, Y')) ?>
+                        <?php endif; ?>
                     </p>
             </form>
         </section>
@@ -497,38 +540,38 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                         <div>
                             <h2 id="daily-trend-heading" class="h4 mb-1 analytics-section-title">
                                 <span class="analytics-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5m0 14h16"/><path d="M7 15v-4m4 4V8m4 7v-6m4 6V5"/></svg></span>
-                                Daily Revenue Trend
+                                <?= $isAllTime ? 'Monthly Revenue Trend' : 'Daily Revenue Trend' ?>
                             </h2>
-                            <p class="text-secondary mb-0">Sales revenue by day, including days with no sales.</p>
+                            <p class="text-secondary mb-0"><?= $isAllTime ? 'Sales revenue by month across all recorded orders.' : 'Sales revenue by day, including days with no sales.' ?></p>
                         </div>
                         <span class="small text-secondary">Peak: ₱<?= analyticsMoney($maxRevenue) ?></span>
                     </div>
-                    <div class="analytics-chart-scroll" tabindex="0" role="region" aria-label="Daily revenue chart. Scroll horizontally to view every day.">
-                        <div class="analytics-chart" role="img" aria-label="Daily sales revenue over the selected reporting period">
+                    <div class="analytics-chart-scroll" tabindex="0" role="region" aria-label="<?= $isAllTime ? 'Monthly' : 'Daily' ?> revenue chart. Scroll horizontally to view every period.">
+                        <div class="analytics-chart" role="img" aria-label="<?= $isAllTime ? 'Monthly' : 'Daily' ?> sales revenue over the selected reporting period">
                             <?php foreach ($trend as $index => $day): ?>
                                 <?php
                                 $barHeight = $day['revenue'] > 0
                                     ? number_format(($day['revenue'] / $chartScale) * 100, 4, '.', '')
                                     : '0';
-                                $showDateLabel = $index % $chartLabelInterval === 0 || $index === $periodDays - 1;
+                                $showDateLabel = $index % $chartLabelInterval === 0 || $index === count($trend) - 1;
                                 ?>
-                                <div class="analytics-chart-column" title="<?= analyticsEscape($day['date']->format('M j, Y')) ?>: ₱<?= analyticsMoney($day['revenue']) ?> revenue, <?= number_format($day['sale_count']) ?> sales">
+                                <div class="analytics-chart-column" title="<?= analyticsEscape($day['date']->format($isAllTime ? 'M Y' : 'M j, Y')) ?>: ₱<?= analyticsMoney($day['revenue']) ?> revenue, <?= number_format($day['sale_count']) ?> sales">
                                     <div class="analytics-chart-plot">
                                         <div class="analytics-chart-bar" style="height: <?= $barHeight ?>%; animation-delay: <?= min($index * 0.025, 0.6) ?>s" aria-hidden="true"></div>
                                     </div>
-                                    <span class="analytics-chart-label"><?= $showDateLabel ? analyticsEscape($day['date']->format('M j')) : '&nbsp;' ?></span>
+                                    <span class="analytics-chart-label"><?= $showDateLabel ? analyticsEscape($day['date']->format($isAllTime ? 'M y' : 'M j')) : '&nbsp;' ?></span>
                                 </div>
                             <?php endforeach; ?>
                         </div>
                     </div>
                     <details class="analytics-data-disclosure mt-3">
-                        <summary>View daily sales data (newest first)</summary>
-                        <div class="table-responsive analytics-daily-table-wrap mt-2" tabindex="0" role="region" aria-label="Daily sales data table; scroll horizontally to view every column.">
+                        <summary>View <?= $isAllTime ? 'monthly' : 'daily' ?> sales data (newest first)</summary>
+                        <div class="table-responsive analytics-daily-table-wrap mt-2" tabindex="0" role="region" aria-label="<?= $isAllTime ? 'Monthly' : 'Daily' ?> sales data table; scroll horizontally to view every column.">
                             <table class="table table-sm table-striped align-middle mb-0">
-                                <caption class="visually-hidden">Daily sales count and revenue for the selected <?= $periodDays ?>-day reporting period.</caption>
+                                <caption class="visually-hidden"><?= $isAllTime ? 'Monthly sales count and revenue for all recorded sales.' : 'Daily sales count and revenue for the selected ' . $periodDays . '-day reporting period.' ?></caption>
                                 <thead class="table-dark">
                                     <tr>
-                                        <th scope="col">Date</th>
+                                        <th scope="col"><?= $isAllTime ? 'Month' : 'Date' ?></th>
                                         <th scope="col" class="text-end">Sales</th>
                                         <th scope="col" class="text-end">Revenue (PHP)</th>
                                     </tr>
@@ -536,7 +579,7 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                                 <tbody>
                                     <?php foreach (array_reverse($trend) as $day): ?>
                                         <tr>
-                                            <th scope="row"><?= analyticsEscape($day['date']->format('M j, Y')) ?></th>
+                                            <th scope="row"><?= analyticsEscape($day['date']->format($isAllTime ? 'M Y' : 'M j, Y')) ?></th>
                                             <td class="text-end"><?= number_format($day['sale_count']) ?></td>
                                             <td class="text-end text-nowrap">₱<?= analyticsMoney($day['revenue']) ?></td>
                                         </tr>
@@ -546,7 +589,7 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                         </div>
                     </details>
                     <?php if ($bestDay !== null): ?>
-                        <p class="small text-secondary mt-2 mb-0">Highest revenue day: <?= analyticsEscape($bestDay->format('M j, Y')) ?> (₱<?= analyticsMoney($maxRevenue) ?>).</p>
+                        <p class="small text-secondary mt-2 mb-0">Highest revenue <?= $isAllTime ? 'month' : 'day' ?>: <?= analyticsEscape($bestDay->format($isAllTime ? 'M Y' : 'M j, Y')) ?> (₱<?= analyticsMoney($maxRevenue) ?>).</p>
                     <?php else: ?>
                         <p class="small text-secondary mt-2 mb-0">No sales recorded in this period.</p>
                     <?php endif; ?>

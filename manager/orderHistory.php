@@ -75,7 +75,7 @@ try {
             FROM `pos_refunds`
             GROUP BY `sale_id`
         ) AS refunds ON refunds.`sale_id` = sales.`id`
-        LEFT JOIN `pos_refunds` AS latest_refund ON latest_refund.`id` = refunds.`latest_refund_id
+        LEFT JOIN `pos_refunds` AS latest_refund ON latest_refund.`id` = refunds.`latest_refund_id`
         ';
 
     if ($search !== '') {

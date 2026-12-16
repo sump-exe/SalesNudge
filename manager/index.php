@@ -54,9 +54,7 @@ try {
                     FROM `pos_refund_items`
                     GROUP BY `sale_item_id`
                 ) AS item_refunds ON item_refunds.`sale_item_id` = items.`id`
-                WHERE item_sales.`created_at` >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 31 DAY)
-                    AND item_sales.`created_at` <= CURRENT_TIMESTAMP
-                    AND item_sales.`refunded_at` IS NULL
+                WHERE item_sales.`refunded_at` IS NULL
             ), 0) AS `units_sold`
         FROM `pos_sales` AS sales
         LEFT JOIN (
@@ -64,8 +62,7 @@ try {
             FROM `pos_refunds`
             GROUP BY `sale_id`
         ) AS refunds ON refunds.`sale_id` = sales.`id`
-        WHERE sales.`created_at` >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 31 DAY)
-            AND sales.`created_at` <= CURRENT_TIMESTAMP'
+        '
     );
     $summary = $summaryResult->fetch_assoc();
 
@@ -85,9 +82,7 @@ try {
             FROM `pos_refund_items`
             GROUP BY `sale_item_id`
         ) AS item_refunds ON item_refunds.`sale_item_id` = items.`id`
-        WHERE sales.`created_at` >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 31 DAY)
-            AND sales.`created_at` <= CURRENT_TIMESTAMP
-            AND sales.`refunded_at` IS NULL
+        WHERE sales.`refunded_at` IS NULL
             AND menu.`category` = \'Main\'
             AND menu.`sub_category` = \'Main\'
         GROUP BY items.`menu_item_id`, items.`item_name`
@@ -127,7 +122,7 @@ function managerDashboardEscape(string $value): string
             <h1 class="h2 mb-0">Sales Summary</h1>
         </div>
 
-        <p class="text-secondary mb-4">Sales and item income from the past 31 days.</p>
+        <p class="text-secondary mb-4">Sales and item income across all recorded orders.</p>
 
         <?php if ($error !== ''): ?>
             <div class="alert alert-danger" role="alert"><?= managerDashboardEscape($error) ?></div>
@@ -136,7 +131,7 @@ function managerDashboardEscape(string $value): string
                 <div class="col-12 col-md-4">
                     <section class="card h-100 manager-revenue-card">
                         <div class="card-body">
-                            <h2 class="h6 text-secondary">Total Sales · Past 31 Days</h2>
+                            <h2 class="h6 text-secondary">Total Sales · All Time</h2>
                             <p class="h3 mb-0">₱<?= managerDashboardEscape(number_format((float) $summary['revenue'], 2)) ?></p>
                         </div>
                     </section>
@@ -173,7 +168,7 @@ function managerDashboardEscape(string $value): string
                         <tbody>
                             <?php if ($topItems === []): ?>
                                 <tr>
-                                    <td colspan="3" class="text-center">No sales in the past 31 days.</td>
+                                    <td colspan="3" class="text-center">No main-dish sales recorded yet.</td>
                                 </tr>
                             <?php else: ?>
                                 <?php foreach ($topItems as $item): ?>
