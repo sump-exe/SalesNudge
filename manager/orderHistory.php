@@ -26,6 +26,11 @@ function orderHistoryEscape(string $value): string
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 }
 
+function orderHistoryPaidAmount(array $sale): string
+{
+    return number_format((float) $sale['total'] + (float) $sale['change_due'], 2);
+}
+
 try {
     ensurePosRefundSchema($conn);
     $countSql = 'SELECT COUNT(*) AS `total_orders` FROM `pos_sales` AS sales';
@@ -143,6 +148,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../styles.css">
     <script src="../_idle_timeout.js" defer></script>
+    <script src="../_live_refresh.js" defer></script>
 </head>
 <body>
     <?php $navActive = 'orders'; require __DIR__ . '/_nav.php'; ?>
@@ -150,7 +156,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>
                 <h1 class="h2 mb-1">Order History</h1>
-                <p class="text-secondary mb-0">Browse sales and refund records, 10 orders per page.</p>
+                <p class="text-secondary mb-0">Browse sales and refund records, 10 orders per page. Updates automatically every 15 seconds.</p>
             </div>
         </div>
 
@@ -208,7 +214,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                         <td class="text-nowrap"><?= $saleItem === null ? '—' : '₱' . orderHistoryEscape(number_format((float) $saleItem['line_total'], 2)) ?></td>
                                         <?php if ($lineIndex === 0): ?>
                                             <td rowspan="<?= $lineCount ?>" class="text-nowrap">₱<?= orderHistoryEscape(number_format((float) $sale['total'], 2)) ?></td>
-                                            <td rowspan="<?= $lineCount ?>" class="text-nowrap">₱<?= orderHistoryEscape(number_format((float) $sale['amount_paid'], 2)) ?></td>
+                                            <td rowspan="<?= $lineCount ?>" class="text-nowrap">₱<?= orderHistoryEscape(orderHistoryPaidAmount($sale)) ?></td>
                                             <td rowspan="<?= $lineCount ?>" class="text-nowrap">₱<?= orderHistoryEscape(number_format((float) $sale['change_due'], 2)) ?></td>
                                             <td rowspan="<?= $lineCount ?>">
                                                 <?php if ((float) $sale['refund_total'] <= 0): ?>
@@ -261,7 +267,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                                 <dl class="order-mobile-payment mb-0">
-                                    <div><dt>Amount paid</dt><dd>₱<?= orderHistoryEscape(number_format((float) $sale['amount_paid'], 2)) ?></dd></div>
+                                    <div><dt>Amount paid</dt><dd>₱<?= orderHistoryEscape(orderHistoryPaidAmount($sale)) ?></dd></div>
                                     <div><dt>Change</dt><dd>₱<?= orderHistoryEscape(number_format((float) $sale['change_due'], 2)) ?></dd></div>
                                 </dl>
                                 <?php if ((float) $sale['refund_total'] > 0): ?>

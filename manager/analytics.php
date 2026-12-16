@@ -363,6 +363,7 @@ $csrfToken = $_SESSION['manager_csrf_token'];
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../styles.css">
     <script src="../_idle_timeout.js" defer></script>
+    <script src="../_live_refresh.js" defer></script>
     <title>Manager | Sales Analytics</title>
 </head>
 <body>
@@ -375,6 +376,7 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                     Your business at a glance
                 </span>
                 <h1 id="analytics-page-heading">Sales Analytics</h1>
+                <p class="text-secondary mb-0">Updates automatically every 15 seconds.</p>
                 <p>Make every day count. Explore your sales performance, discover your bestsellers, and plan what’s next.</p>
                 <a href="index.php" class="analytics-back-link">
                     <span aria-hidden="true">&larr;</span> Back to sales summary

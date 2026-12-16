@@ -253,6 +253,7 @@ if ($refundSetupAvailable) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../styles.css">
     <title>Cashier | Refunds</title>
+    <script src="../_live_refresh.js" defer></script>
 </head>
 <body>
     <?php $activeCashierTab = 'refunds'; require __DIR__ . '/_nav.php'; ?>
@@ -260,7 +261,7 @@ if ($refundSetupAvailable) {
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
                 <h1 class="h2 mb-1">Refunds</h1>
-                <p class="text-secondary mb-0">Select a receipt, then choose the item quantities to refund.</p>
+                <p class="text-secondary mb-0">Select a receipt, then choose the item quantities to refund. Sales update automatically every 15 seconds.</p>
             </div>
             <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#refundModal" <?= $refundSetupAvailable ? '' : 'disabled' ?>>Refund sale</button>
         </div>

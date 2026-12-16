@@ -113,13 +113,14 @@ function managerDashboardEscape(string $value): string
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../styles.css">
     <script src="../_idle_timeout.js" defer></script>
+    <script src="../_live_refresh.js" defer></script>
     <title>Manager | Sales Summary</title>
 </head>
 <body>
     <?php $navActive = 'dashboard'; require __DIR__ . '/_nav.php'; ?>
     <main class="container py-5">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-            <h1 class="h2 mb-0">Sales Summary</h1>
+            <div><h1 class="h2 mb-0">Sales Summary</h1><p class="text-secondary mb-0">Updates automatically every 15 seconds.</p></div>
         </div>
 
         <p class="text-secondary mb-4">Sales and item income across all recorded orders.</p>
