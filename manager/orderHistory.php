@@ -361,7 +361,11 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                     status.textContent = '';
                 } catch (error) {
                     if (error.name !== 'AbortError') {
-                        status.textContent = 'Unable to update order results. Please try again.';
+                        // Some hosts or security layers reject fetch requests even
+                        // though the same GET works as a normal page navigation.
+                        // Fall back to the form's regular GET behavior so search
+                        // remains usable without the in-place update.
+                        window.location.assign(url);
                     }
                 }
             };
