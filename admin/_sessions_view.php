@@ -22,7 +22,7 @@ $navActive = 'sessions';
             <button type="button" id="sessions-refresh" class="btn btn-primary">Refresh</button>
         </div>
 
-        <p class="text-secondary mb-1">Login history of all accounts. The latest 200 sessions are shown, newest first.</p>
+        <p class="text-secondary mb-1">Login history of all accounts. The latest 200 sessions are shown, newest first. Updates live every second.</p>
         <p class="text-secondary small mb-3">
             <strong>Active</strong> means no logout has been recorded yet. A session that was closed without logging out
             stays Active until its owner opens a page again. Admin and manager sessions are logged out after 5 minutes without activity.

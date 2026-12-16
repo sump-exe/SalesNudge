@@ -2,7 +2,7 @@
 // Textcontent lang ang gamit (hindi innerHTML), para hindi makapasok ang HTML galing sa username.
 (() => {
     const dataUrl = 'sessions_data.php';
-    const refreshMs = 30 * 1000;
+    const refreshMs = 1000;
 
     const body = document.getElementById('sessions-body');
     const stateBox = document.getElementById('sessions-state');
