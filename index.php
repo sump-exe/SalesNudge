@@ -21,7 +21,7 @@
                     <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
                     <li class="nav-item"><a class="nav-link" href="#gallery">Gallery</a></li>
                     <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
-                    <li class="nav-item ms-lg-2"><a class="btn btn-primary" href="login.php">Login</a></li>
+                    <li class="nav-item ms-lg-2"><a class="btn btn-primary" href="login.php">employer Login</a></li>
                 </ul>
             </div>
         </div>
@@ -125,7 +125,7 @@
                 <a href="#about">About</a>
                 <a href="#gallery">Gallery</a>
                 <a href="#contact">Contact</a>
-                <a href="employer login.php">Employer Login</a>
+                <a href="login.php">Login</a>
             </nav>
             <div class="restaurant-footer-contact">
                 <a href="tel:+639163142738">0916 314 2738</a>
