@@ -160,10 +160,12 @@ $queryForPage = static function (int $targetPage) use ($search): string {
             <form method="GET" class="order-search mb-3" role="search">
                 <label class="visually-hidden" for="order-search">Search orders</label>
                 <input type="search" class="form-control" id="order-search" name="search" value="<?= orderHistoryEscape($search) ?>" placeholder="Search sale ID, cashier, item, or date">
-                <button class="btn btn-primary" type="submit">Search</button>
                 <?php if ($search !== ''): ?><a class="btn btn-outline-secondary" href="orderHistory.php">Clear</a><?php endif; ?>
             </form>
 
+            <p id="order-search-status" class="small text-secondary mb-2" role="status" aria-live="polite"></p>
+
+            <div id="order-results">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                 <p class="small text-secondary mb-0" aria-live="polite">Showing <?= $firstRecord ?>–<?= $lastRecord ?> of <?= number_format($totalOrders) ?> orders</p>
             </div>
@@ -300,8 +302,84 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                     </ul>
                 </nav>
             <?php endif; ?>
+            </div>
         <?php endif; ?>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script>
+        (() => {
+            const form = document.querySelector('.order-search');
+            const input = document.getElementById('order-search');
+            const results = document.getElementById('order-results');
+            const status = document.getElementById('order-search-status');
+
+            if (!form || !input || !results || !status) {
+                return;
+            }
+
+            let debounceTimer;
+            let activeRequest;
+
+            const updateResults = async () => {
+                if (activeRequest) {
+                    activeRequest.abort();
+                }
+
+                activeRequest = new AbortController();
+                const request = activeRequest;
+                const url = new URL(window.location.href);
+                const search = input.value.trim();
+                url.searchParams.delete('page');
+                if (search === '') {
+                    url.searchParams.delete('search');
+                } else {
+                    url.searchParams.set('search', search);
+                }
+
+                status.textContent = 'Updating order results.';
+
+                try {
+                    const response = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: request.signal
+                    });
+                    if (!response.ok) {
+                        throw new Error('Order search request failed.');
+                    }
+
+                    const document = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    const updatedResults = document.getElementById('order-results');
+                    if (!updatedResults) {
+                        throw new Error('Order search response did not contain results.');
+                    }
+                    if (request.signal.aborted) {
+                        return;
+                    }
+
+                    results.replaceChildren(...updatedResults.childNodes);
+                    window.history.replaceState(null, '', url);
+                    status.textContent = '';
+                } catch (error) {
+                    if (error.name !== 'AbortError') {
+                        status.textContent = 'Unable to update order results. Please try again.';
+                    }
+                }
+            };
+
+            input.addEventListener('input', () => {
+                window.clearTimeout(debounceTimer);
+                if (activeRequest) {
+                    activeRequest.abort();
+                }
+                debounceTimer = window.setTimeout(updateResults, 250);
+            });
+
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                window.clearTimeout(debounceTimer);
+                updateResults();
+            });
+        })();
+    </script>
 </body>
 </html>
