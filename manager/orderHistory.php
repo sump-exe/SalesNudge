@@ -156,7 +156,6 @@ $queryForPage = static function (int $targetPage) use ($search): string {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../styles.css">
     <script src="../_idle_timeout.js" defer></script>
-    <script src="../_live_refresh.js" defer></script>
 </head>
 <body>
     <?php $navActive = 'orders'; require __DIR__ . '/_nav.php'; ?>
@@ -164,7 +163,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>
                 <h1 class="h2 mb-1">Order History</h1>
-                <p class="text-secondary mb-0">Browse sales and refund records, 10 orders per page. Updates automatically every 15 seconds.</p>
+                <p class="text-secondary mb-0">Browse sales and refund records, 10 orders per page. Order data updates live without reloading the page.</p>
             </div>
         </div>
 
@@ -462,5 +461,6 @@ $queryForPage = static function (int $targetPage) use ($search): string {
             });
         })();
     </script>
+    <script src="live_refresh.js"></script>
 </body>
 </html>

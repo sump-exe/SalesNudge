@@ -9,6 +9,17 @@ if ($menuAvailabilityColumn === false || $menuAvailabilityColumn->num_rows === 0
     $conn->query("ALTER TABLE `menu_items` ADD COLUMN `is_available` TINYINT(1) NOT NULL DEFAULT 1");
 }
 
+$riceAddonUpdate = $conn->prepare(
+    "UPDATE `menu_items`
+    SET `sub_category` = 'Add_Ons'
+    WHERE LOWER(TRIM(`name`)) = 'rice'
+        AND `category` = 'Main'
+        AND (`sub_category` IS NULL OR `sub_category` <> 'Add_Ons')"
+);
+$riceAddonUpdate->execute();
+$riceWasMoved = $riceAddonUpdate->affected_rows > 0;
+$riceAddonUpdate->close();
+
 if (empty($_SESSION['manager_csrf_token'])) {
     $_SESSION['manager_csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -16,11 +27,23 @@ if (empty($_SESSION['manager_csrf_token'])) {
 $csrfToken = $_SESSION['manager_csrf_token'];
 $error = '';
 $success = $_SESSION['menu_management_success'] ?? '';
+if ($riceWasMoved) {
+    $success = 'Rice moved to the Add-ons subcategory.';
+}
 unset($_SESSION['menu_management_success']);
 
 function managerMenuEscape(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+
+function managerMenuSubcategoryLabel(?string $subcategory): string
+{
+    if ($subcategory === null) {
+        return '—';
+    }
+
+    return $subcategory === 'Add_Ons' ? 'Add-ons' : $subcategory;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -133,7 +156,7 @@ $items = $itemsResult->fetch_all(MYSQLI_ASSOC);
                             <tr data-menu-search="<?= managerMenuEscape($item['name'] . ' ' . $item['category'] . ' ' . ($item['sub_category'] ?? '') . ' ' . $availabilityLabel) ?>">
                                 <td><?= managerMenuEscape($item['name']) ?></td>
                                 <td><?= managerMenuEscape($item['category']) ?></td>
-                                <td><?= $item['sub_category'] === null ? '—' : managerMenuEscape($item['sub_category']) ?></td>
+                                <td><?= managerMenuEscape(managerMenuSubcategoryLabel($item['sub_category'])) ?></td>
                                 <td>₱<?= managerMenuEscape(number_format((float) $item['price'], 2)) ?></td>
                                 <td>
                                     <?php if ((int) $item['is_available'] === 1): ?>
@@ -188,7 +211,7 @@ $items = $itemsResult->fetch_all(MYSQLI_ASSOC);
                             <dl class="manager-menu-meta mb-3">
                                 <dt>Price</dt><dd>₱<?= managerMenuEscape(number_format((float) $item['price'], 2)) ?></dd>
                                 <dt>Category</dt><dd class="text-break"><?= managerMenuEscape($item['category']) ?></dd>
-                                <dt>Subcategory</dt><dd class="text-break"><?= $item['sub_category'] === null ? '—' : managerMenuEscape($item['sub_category']) ?></dd>
+                                <dt>Subcategory</dt><dd class="text-break"><?= managerMenuEscape(managerMenuSubcategoryLabel($item['sub_category'])) ?></dd>
                             </dl>
                             <div class="d-flex flex-wrap gap-2">
                                 <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editMenuItemModal" data-item-id="<?= (int) $item['id'] ?>" data-item-name="<?= managerMenuEscape($item['name']) ?>" data-item-price="<?= managerMenuEscape((string) $item['price']) ?>" data-item-availability="<?= (int) $item['is_available'] ?>">Edit</button>
