@@ -26,7 +26,7 @@
                         <select class="form-select" id="new-role" name="role" required>
                             <option value="admin">Admin</option>
                             <option value="manager">Manager</option>
-                            <option value="cashier">Cashier</option>
+                            <option value="cashier" selected>Cashier</option>
                         </select>
                     </div>
                 </div>
