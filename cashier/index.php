@@ -131,34 +131,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $lineInsert = $conn->prepare(
                     'INSERT INTO `pos_sale_items`
                     (`sale_id`, `menu_item_id`, `item_name`, `quantity`, `unit_price`, `line_total`)
-                    VALUES (?, ?, ?, ?, ?, ?)'
+                    VALUES (?, ?, ?, ?, ?, CAST(? AS DECIMAL(10,2)) * ?)'
                 );
 
                 foreach ($saleItems as $saleItem) {
                     $lineInsert->bind_param(
-                        'iisiss',
+                        'iisissi',
                         $saleId,
                         $saleItem['id'],
                         $saleItem['name'],
                         $saleItem['quantity'],
                         $saleItem['unit_price'],
-                        $saleItem['line_total']
+                        $saleItem['unit_price'],
+                        $saleItem['quantity']
                     );
                     $lineInsert->execute();
                 }
 
                 $lineInsert->close();
-                $conn->commit();
 
-                $_SESSION['pos_receipt'] = [
-                    'id' => $saleId,
-                    'items' => $saleItems,
-                    'total' => $total,
-                    'amount_paid' => $amountPaid,
-                    'change_due' => $changeDue,
-                ];
-                header('Location: index.php');
-                exit;
+                // Let MySQL calculate the saved total from the saved line items,
+                // then use that value for payment and change as well.
+                $totalQuery = $conn->prepare(
+                    'SELECT COALESCE(SUM(ROUND(`line_total` * 100)), 0) AS `total_cents`
+                    FROM `pos_sale_items` WHERE `sale_id` = ?'
+                );
+                $totalQuery->bind_param('i', $saleId);
+                $totalQuery->execute();
+                $totalQuery->bind_result($persistedTotalCents);
+                $totalQuery->fetch();
+                $totalQuery->close();
+                $persistedTotalCents = (int) $persistedTotalCents;
+
+                if ($amountPaidCents < $persistedTotalCents) {
+                    $conn->rollback();
+                    $error = 'The payment amount is less than the verified sale total. Review the cart and payment.';
+                } else {
+                    $totalCents = $persistedTotalCents;
+                    $changeCents = $amountPaidCents - $totalCents;
+                    $total = posFormatMoney($totalCents);
+                    $amountPaid = posFormatMoney($amountPaidCents);
+                    $changeDue = posFormatMoney($changeCents);
+                    $saleUpdate = $conn->prepare(
+                        'UPDATE `pos_sales` SET `total` = ?, `amount_paid` = ?, `change_due` = ? WHERE `id` = ?'
+                    );
+                    $saleUpdate->bind_param('sssi', $total, $amountPaid, $changeDue, $saleId);
+                    $saleUpdate->execute();
+                    $saleUpdate->close();
+                    $conn->commit();
+
+                    $_SESSION['pos_receipt'] = [
+                        'id' => $saleId,
+                        'items' => $saleItems,
+                        'total' => $total,
+                        'amount_paid' => $amountPaid,
+                        'change_due' => $changeDue,
+                    ];
+                    header('Location: index.php');
+                    exit;
+                }
             }
         }
     }
