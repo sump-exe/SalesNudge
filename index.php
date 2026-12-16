@@ -125,7 +125,7 @@
                 <a href="#about">About</a>
                 <a href="#gallery">Gallery</a>
                 <a href="#contact">Contact</a>
-                <a href="login.php">Login</a>
+                <a href="login.php">Employer Login</a>
             </nav>
             <div class="restaurant-footer-contact">
                 <a href="tel:+639163142738">0916 314 2738</a>
