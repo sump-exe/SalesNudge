@@ -55,7 +55,7 @@ $navActive = 'sessions';
             </table>
         </div>
 
-        <div id="sessions-cards" class="session-card-list d-none d-lg-none" aria-label="Session records"></div>
+        <div id="sessions-cards" class="session-card-list d-none d-lg-none" aria-label="session records"></div>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>

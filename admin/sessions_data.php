@@ -27,7 +27,7 @@ if ($_SESSION['role'] !== 'admin') {
 try {
     $result = $conn->query(
         'SELECT `id`, `username`, `role`, `timein`, `timeout`
-        FROM `Session`
+        FROM `session`
         ORDER BY `timein` DESC, `id` DESC
         LIMIT 200'
     );
@@ -51,7 +51,7 @@ try {
         ];
     }
 
-    $activeResult = $conn->query('SELECT COUNT(*) AS `active_count` FROM `Session` WHERE `timeout` IS NULL');
+    $activeResult = $conn->query('SELECT COUNT(*) AS `active_count` FROM `session` WHERE `timeout` IS NULL');
     $activeCount = (int) $activeResult->fetch_assoc()['active_count'];
 
     echo json_encode([

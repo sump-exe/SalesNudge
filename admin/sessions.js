@@ -91,7 +91,7 @@
             cardHeading.className = 'd-flex justify-content-between align-items-start gap-2 mb-3';
             const heading = document.createElement('h2');
             heading.className = 'h6 flex-grow-1 text-break mb-0';
-            heading.textContent = 'Session #' + item.id + ' · ' + item.username;
+            heading.textContent = 'session #' + item.id + ' · ' + item.username;
             const cardStatus = document.createElement('span');
             cardStatus.className = 'badge ' + (item.state === 'active' ? 'sn-status-active' : 'sn-status-ended');
             cardStatus.textContent = item.state === 'active' ? 'Active' : 'Ended';

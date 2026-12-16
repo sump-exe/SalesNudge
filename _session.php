@@ -37,7 +37,7 @@ function isIdleTooLong(): bool
 function logSessionStart(string $username, string $role): int
 {
     global $conn;
-    $conn->query('CREATE TABLE IF NOT EXISTS `Session` (
+    $conn->query('CREATE TABLE IF NOT EXISTS `session` (
         `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
         `username` VARCHAR(50) NOT NULL,
         `role` VARCHAR(20) NOT NULL,
@@ -47,7 +47,7 @@ function logSessionStart(string $username, string $role): int
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 
     $now = date('Y-m-d H:i:s');
-    $stmt = $conn->prepare('INSERT INTO `Session` (`username`, `role`, `timein`) VALUES (?, ?, ?)');
+    $stmt = $conn->prepare('INSERT INTO `session` (`username`, `role`, `timein`) VALUES (?, ?, ?)');
     $stmt->bind_param('sss', $username, $role, $now);
     $stmt->execute();
     $stmt->close();
@@ -60,7 +60,7 @@ function destroyAppSession(?int $endedAt = null): void
     global $conn;
     if (isset($_SESSION['session_id'])) {
         $out = date('Y-m-d H:i:s', $endedAt ?? time());
-        $stmt = $conn->prepare('UPDATE `Session` SET `timeout` = ? WHERE `id` = ?');
+        $stmt = $conn->prepare('UPDATE `session` SET `timeout` = ? WHERE `id` = ?');
         $stmt->bind_param('si', $out, $_SESSION['session_id']);
         $stmt->execute();
         $stmt->close();
