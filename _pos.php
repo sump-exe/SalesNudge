@@ -55,13 +55,52 @@ function ensurePosTables(mysqli $conn): void
     );
 }
 
-function ensurePosRefundSchema(mysqli $conn): void
+function posTableExists(mysqli $conn, string $tableName): bool
 {
-    $salesTable = $conn->query("SHOW TABLES LIKE 'pos_sales'");
-    if ($salesTable === false) {
+    if (!preg_match('/^[a-z0-9_]+$/i', $tableName)) {
+        throw new InvalidArgumentException('Invalid table name.');
+    }
+
+    $result = $conn->query("SHOW TABLES LIKE '{$conn->real_escape_string($tableName)}'");
+    if ($result === false) {
         throw new RuntimeException('Unable to inspect POS tables.');
     }
-    if ($salesTable->num_rows === 0) {
+
+    return $result->num_rows > 0;
+}
+
+function posColumnExists(mysqli $conn, string $tableName, string $columnName): bool
+{
+    if (!preg_match('/^[a-z0-9_]+$/i', $tableName) || !preg_match('/^[a-z0-9_]+$/i', $columnName)) {
+        throw new InvalidArgumentException('Invalid table or column name.');
+    }
+
+    $result = $conn->query("SHOW COLUMNS FROM `{$tableName}` LIKE '{$conn->real_escape_string($columnName)}'");
+    if ($result === false) {
+        throw new RuntimeException('Unable to inspect POS columns.');
+    }
+
+    return $result->num_rows > 0;
+}
+
+function ensurePosColumnName(mysqli $conn, string $tableName, string $currentName, string $legacyName, string $definition): void
+{
+    if (posColumnExists($conn, $tableName, $currentName)) {
+        return;
+    }
+
+    if (!posColumnExists($conn, $tableName, $legacyName)) {
+        throw new RuntimeException("Required POS column {$tableName}.{$currentName} is missing.");
+    }
+
+    if (!$conn->query("ALTER TABLE `{$tableName}` CHANGE COLUMN `{$legacyName}` `{$currentName}` {$definition}")) {
+        throw new RuntimeException("Unable to migrate POS column {$tableName}.{$legacyName}.");
+    }
+}
+
+function ensurePosRefundSchema(mysqli $conn): void
+{
+    if (!posTableExists($conn, 'pos_sales')) {
         return;
     }
 
@@ -71,25 +110,18 @@ function ensurePosRefundSchema(mysqli $conn): void
         'refund_reason' => 'VARCHAR(255) NULL DEFAULT NULL',
     ];
     foreach ($refundColumns as $columnName => $columnDefinition) {
-        $columnResult = $conn->query("SHOW COLUMNS FROM `pos_sales` LIKE '{$columnName}'");
-        if ($columnResult === false) {
-            throw new RuntimeException('Unable to inspect refund columns.');
-        }
-        if ($columnResult->num_rows === 0 && !$conn->query("ALTER TABLE `pos_sales` ADD COLUMN `{$columnName}` {$columnDefinition}")) {
+        if (!posColumnExists($conn, 'pos_sales', $columnName)
+            && !$conn->query("ALTER TABLE `pos_sales` ADD COLUMN `{$columnName}` {$columnDefinition}")) {
             throw new RuntimeException('Unable to add a refund column.');
         }
     }
 
-    $saleItemsTable = $conn->query("SHOW TABLES LIKE 'pos_sale_items'");
-    if ($saleItemsTable === false) {
-        throw new RuntimeException('Unable to inspect POS item tables.');
-    }
-    if ($saleItemsTable->num_rows === 0) {
+    if (!posTableExists($conn, 'pos_sale_items')) {
         return;
     }
 
-    if (!$conn->query(
-        'CREATE TABLE IF NOT EXISTS `pos_refunds` (
+    if (!posTableExists($conn, 'pos_refunds') && !$conn->query(
+        'CREATE TABLE `pos_refunds` (
             `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             `sale_id` BIGINT UNSIGNED NOT NULL,
             `cashier_username` VARCHAR(50) NOT NULL,
@@ -104,8 +136,13 @@ function ensurePosRefundSchema(mysqli $conn): void
     )) {
         throw new RuntimeException('Unable to create refund records table.');
     }
-    if (!$conn->query(
-        'CREATE TABLE IF NOT EXISTS `pos_refund_items` (
+
+    ensurePosColumnName($conn, 'pos_refunds', 'refund_total', 'refund_amount', 'DECIMAL(10,2) NOT NULL');
+    ensurePosColumnName($conn, 'pos_refunds', 'refund_reason', 'reason', 'VARCHAR(255) NOT NULL');
+    ensurePosColumnName($conn, 'pos_refunds', 'cashier_username', 'refunded_by', 'VARCHAR(50) NOT NULL');
+
+    if (!posTableExists($conn, 'pos_refund_items') && !$conn->query(
+        'CREATE TABLE `pos_refund_items` (
             `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             `refund_id` BIGINT UNSIGNED NOT NULL,
             `sale_item_id` BIGINT UNSIGNED NOT NULL,
@@ -123,4 +160,6 @@ function ensurePosRefundSchema(mysqli $conn): void
     )) {
         throw new RuntimeException('Unable to create refund item records table.');
     }
+
+    ensurePosColumnName($conn, 'pos_refund_items', 'line_total', 'line_amount', 'DECIMAL(10,2) NOT NULL');
 }
