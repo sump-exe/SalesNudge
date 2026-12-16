@@ -92,12 +92,12 @@ try {
                 WHERE search_items.`sale_id` = sales.`id`
                     AND search_items.`item_name` LIKE ?
             )";
-        $salesSql .= ' ORDER BY sales.`id` ASC LIMIT ? OFFSET ?';
+        $salesSql .= ' ORDER BY sales.`id` DESC LIMIT ? OFFSET ?';
         $stmt = $conn->prepare($salesSql);
         $pattern = '%' . $search . '%';
         $stmt->bind_param('ssssii', $pattern, $pattern, $pattern, $pattern, $limit, $offset);
     } else {
-        $salesSql .= ' ORDER BY sales.`id` ASC LIMIT ? OFFSET ?';
+        $salesSql .= ' ORDER BY sales.`id` DESC LIMIT ? OFFSET ?';
         $stmt = $conn->prepare($salesSql);
         $limit = ORDER_HISTORY_PAGE_SIZE;
         $stmt->bind_param('ii', $limit, $offset);
