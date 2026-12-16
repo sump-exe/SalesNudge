@@ -32,7 +32,7 @@ try {
     if ($search !== '') {
         $countSql .= " WHERE CAST(sales.`id` AS CHAR) LIKE ?
             OR sales.`cashier_username` LIKE ?
-            OR DATE_FORMAT(sales.`created_at`, '%Y-%m-%d %H:%i') LIKE ?
+            OR CAST(sales.`created_at` AS CHAR) LIKE ?
             OR EXISTS (
                 SELECT 1 FROM `pos_sale_items` AS search_items
                 WHERE search_items.`sale_id` = sales.`id`
@@ -81,7 +81,7 @@ try {
     if ($search !== '') {
         $salesSql .= " WHERE CAST(sales.`id` AS CHAR) LIKE ?
             OR sales.`cashier_username` LIKE ?
-            OR DATE_FORMAT(sales.`created_at`, '%Y-%m-%d %H:%i') LIKE ?
+            OR CAST(sales.`created_at` AS CHAR) LIKE ?
             OR EXISTS (
                 SELECT 1 FROM `pos_sale_items` AS search_items
                 WHERE search_items.`sale_id` = sales.`id`
