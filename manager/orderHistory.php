@@ -10,6 +10,14 @@ const ORDER_HISTORY_PAGE_SIZE = 10;
 $error = '';
 $sales = [];
 $itemsBySale = [];
+if (empty($_SESSION['pos_csrf_token'])) {
+    $_SESSION['pos_csrf_token'] = bin2hex(random_bytes(32));
+}
+$csrfToken = $_SESSION['pos_csrf_token'];
+$refundError = $_SESSION['pos_error'] ?? '';
+$refundMessage = $_SESSION['pos_message'] ?? '';
+unset($_SESSION['pos_error']);
+unset($_SESSION['pos_message']);
 $searchInput = $_GET['search'] ?? '';
 $search = is_string($searchInput) ? trim($searchInput) : '';
 $requestedPage = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
@@ -163,6 +171,12 @@ $queryForPage = static function (int $targetPage) use ($search): string {
         <?php if ($error !== ''): ?>
             <div class="alert alert-danger" role="alert"><?= orderHistoryEscape($error) ?></div>
         <?php else: ?>
+            <?php if ($refundError !== ''): ?>
+                <div class="alert alert-danger" role="alert"><?= orderHistoryEscape((string) $refundError) ?></div>
+            <?php endif; ?>
+            <?php if ($refundMessage !== ''): ?>
+                <div class="alert alert-success" role="status"><?= orderHistoryEscape((string) $refundMessage) ?></div>
+            <?php endif; ?>
             <form method="GET" class="order-search mb-3" role="search">
                 <label class="visually-hidden" for="order-search">Search orders</label>
                 <input type="search" class="form-control" id="order-search" name="search" value="<?= orderHistoryEscape($search) ?>" placeholder="Search sale ID, cashier, item, or date">
@@ -190,7 +204,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                             <th scope="col">Sale Total (PHP)</th>
                             <th scope="col">Amount Paid (PHP)</th>
                             <th scope="col">Change (PHP)</th>
-                            <th scope="col">Refund Status</th>
+                            <th scope="col">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -217,13 +231,20 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                             <td rowspan="<?= $lineCount ?>" class="text-nowrap">₱<?= orderHistoryEscape(orderHistoryPaidAmount($sale)) ?></td>
                                             <td rowspan="<?= $lineCount ?>" class="text-nowrap">₱<?= orderHistoryEscape(number_format((float) $sale['change_due'], 2)) ?></td>
                                             <td rowspan="<?= $lineCount ?>">
-                                                <?php if ((float) $sale['refund_total'] <= 0): ?>
-                                                    <span class="badge text-bg-success">Completed</span>
+                                                <?php
+                                                $saleTotalCents = posMoneyToCents((string) $sale['total']) ?? 0;
+                                                $refundTotalCents = posMoneyToCents((string) $sale['refund_total']) ?? 0;
+                                                ?>
+                                                <?php if ($refundTotalCents < $saleTotalCents): ?>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-outline-warning"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#refundModal"
+                                                        data-refund-sale-id="<?= (int) $sale['sale_id'] ?>"
+                                                    >Refund</button>
                                                 <?php else: ?>
-                                                    <span class="badge text-bg-warning"><?= (float) $sale['refund_total'] >= (float) $sale['total'] ? 'Refunded' : 'Partial refund' ?></span>
-                                                    <div class="small mt-1">₱<?= orderHistoryEscape(number_format((float) $sale['refund_total'], 2)) ?> returned</div>
-                                                    <div class="small">By <?= orderHistoryEscape((string) $sale['refunded_by']) ?> · <?= orderHistoryEscape((string) $sale['latest_refund_at']) ?></div>
-                                                    <div class="small">Reason: <?= orderHistoryEscape((string) $sale['refund_reason']) ?></div>
+                                                    <span class="text-secondary">—</span>
                                                 <?php endif; ?>
                                             </td>
                                         <?php endif; ?>
@@ -247,7 +268,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                     <strong>Sale #<?= (int) $sale['sale_id'] ?></strong>
                                     <strong class="text-nowrap">₱<?= orderHistoryEscape(number_format((float) $sale['total'], 2)) ?></strong>
                                 </span>
-                                <span class="order-mobile-sale-meta"><?= orderHistoryEscape($sale['created_at']) ?> · <?= orderHistoryEscape($sale['cashier_username']) ?><?= (float) $sale['refund_total'] > 0 ? ' · Refunded' : '' ?></span>
+                                <span class="order-mobile-sale-meta"><?= orderHistoryEscape($sale['created_at']) ?> · <?= orderHistoryEscape($sale['cashier_username']) ?></span>
                             </summary>
                             <div class="order-mobile-sale-details">
                                 <?php if ($lineItems === []): ?>
@@ -276,6 +297,19 @@ $queryForPage = static function (int $targetPage) use ($search): string {
                                         Refunded by <?= orderHistoryEscape((string) $sale['refunded_by']) ?> on <?= orderHistoryEscape((string) $sale['latest_refund_at']) ?>.
                                         Reason: <?= orderHistoryEscape((string) $sale['refund_reason']) ?>
                                     </p>
+                                <?php endif; ?>
+                                <?php
+                                $saleTotalCents = posMoneyToCents((string) $sale['total']) ?? 0;
+                                $refundTotalCents = posMoneyToCents((string) $sale['refund_total']) ?? 0;
+                                ?>
+                                <?php if ($refundTotalCents < $saleTotalCents): ?>
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-warning mt-3"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#refundModal"
+                                        data-refund-sale-id="<?= (int) $sale['sale_id'] ?>"
+                                    >Refund</button>
                                 <?php endif; ?>
                             </div>
                         </details>
@@ -310,8 +344,45 @@ $queryForPage = static function (int $targetPage) use ($search): string {
             <?php endif; ?>
             </div>
         <?php endif; ?>
+        <div class="modal fade" id="refundModal" tabindex="-1" aria-labelledby="refundModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                    <form method="POST" action="../cashier/refunds.php" id="refund-form" data-refund-items-url="../cashier/refund_items.php">
+                        <input type="hidden" name="csrf_token" value="<?= orderHistoryEscape($csrfToken) ?>">
+                        <input type="hidden" name="action" value="refund">
+                        <input type="hidden" name="refund_items" id="refund-items-json">
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="refundModalLabel">Refund sale items</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="refund-sale-id" class="form-label">Receipt number</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="refund-sale-id" name="sale_id" min="1" step="1" required>
+                                    <button type="button" class="btn btn-outline-secondary" id="load-refund-sale">Load sale</button>
+                                </div>
+                            </div>
+                            <div id="refund-load-error" class="alert alert-danger d-none" role="alert"></div>
+                            <div id="refund-sale-summary" class="small text-secondary mb-3" aria-live="polite"></div>
+                            <div id="refund-item-list" class="mb-3"></div>
+                            <p id="refund-total-preview" class="fw-semibold d-none">Refund amount: <span>₱0.00</span></p>
+                            <div>
+                                <label for="refund-reason" class="form-label">Refund reason</label>
+                                <input type="text" class="form-control" id="refund-reason" name="refund_reason" maxlength="255" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-warning" id="submit-refund" disabled>Record refund</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="../cashier/refunds.js"></script>
     <script>
         (() => {
             const form = document.querySelector('.order-search');

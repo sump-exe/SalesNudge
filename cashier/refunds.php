@@ -1,6 +1,12 @@
 <?php
 require_once __DIR__ . '/../_session.php';
-requireRole('cashier');
+startAppSession();
+$isManager = ($_SESSION['role'] ?? '') === 'manager';
+requireRole($isManager ? 'manager' : 'cashier');
+if ($isManager && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: ../manager/orderHistory.php');
+    exit;
+}
 
 require_once __DIR__ . '/../_conn.php';
 require_once __DIR__ . '/../_pos.php';
@@ -198,7 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'refun
                             $transactionStarted = false;
                             $_SESSION['pos_message'] = 'Refund recorded for Sale #' . $saleId . '. Return ₱'
                                 . $refundTotal . ' to the customer.';
-                            header('Location: refunds.php');
+                            header('Location: ' . ($isManager ? '../manager/orderHistory.php' : 'refunds.php'));
                             exit;
                         }
                     }
@@ -214,6 +220,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'refun
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'logout') {
     $error = 'Invalid action.';
+}
+
+if ($isManager && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($error !== '') {
+        $_SESSION['pos_error'] = $error;
+    }
+    header('Location: ../manager/orderHistory.php');
+    exit;
 }
 
 $recentSales = [];

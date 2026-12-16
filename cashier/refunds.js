@@ -1,5 +1,6 @@
 (() => {
     const refundModal = document.getElementById('refundModal');
+    const refundForm = document.getElementById('refund-form');
     const refundSaleId = document.getElementById('refund-sale-id');
     const refundItemList = document.getElementById('refund-item-list');
     const refundItemsJson = document.getElementById('refund-items-json');
@@ -75,7 +76,8 @@
         loadRefundSaleButton.disabled = true;
         loadRefundSaleButton.textContent = 'Loading...';
         try {
-            const response = await fetch('refund_items.php?sale_id=' + encodeURIComponent(saleId), {
+            const itemsUrl = refundForm.dataset.refundItemsUrl || 'refund_items.php';
+            const response = await fetch(itemsUrl + '?sale_id=' + encodeURIComponent(saleId), {
                 headers: { Accept: 'application/json' }
             });
             const result = await response.json();
@@ -149,7 +151,7 @@
         setRefundError('');
     });
     loadRefundSaleButton.addEventListener('click', loadRefundSale);
-    refundSaleId.form.addEventListener('submit', (event) => {
+    refundForm.addEventListener('submit', (event) => {
         updateRefundSelection();
         if (!activeRefundSale || refundItemsJson.value === '') {
             event.preventDefault();

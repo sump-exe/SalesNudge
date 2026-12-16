@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../_session.php';
-requireRole('cashier');
+startAppSession();
+$requiredRole = ($_SESSION['role'] ?? '') === 'manager' ? 'manager' : 'cashier';
+requireRole($requiredRole);
 
 require_once __DIR__ . '/../_conn.php';
 require_once __DIR__ . '/../_pos.php';
