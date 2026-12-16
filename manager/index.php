@@ -85,7 +85,7 @@ try {
         WHERE sales.`refunded_at` IS NULL
             AND menu.`category` = \'Main\'
             AND menu.`sub_category` = \'Main\'
-            AND LOWER(menu.`name`) NOT LIKE \'%rice%\'
+            AND LOWER(TRIM(items.`item_name`)) NOT LIKE \'%rice%\'
         GROUP BY items.`menu_item_id`, items.`item_name`
         HAVING `quantity_sold` > 0
         ORDER BY `income` DESC, `quantity_sold` DESC, items.`item_name` ASC
