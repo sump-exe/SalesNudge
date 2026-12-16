@@ -80,6 +80,12 @@
             const response = await fetch(itemsUrl + '?sale_id=' + encodeURIComponent(saleId), {
                 headers: { Accept: 'application/json' }
             });
+            const contentType = response.headers.get('Content-Type') || '';
+            if (!contentType.toLowerCase().includes('application/json')) {
+                throw new Error(response.redirected
+                    ? 'Your session expired. Sign in again to continue.'
+                    : 'The server returned an unexpected response. Please try again.');
+            }
             const result = await response.json();
             if (requestVersion !== refundLoadVersion) return;
             if (!response.ok) throw new Error(result.error || 'Unable to load that sale.');

@@ -1,11 +1,6 @@
 <?php
 require_once __DIR__ . '/../_session.php';
 startAppSession();
-$requiredRole = ($_SESSION['role'] ?? '') === 'manager' ? 'manager' : 'cashier';
-requireRole($requiredRole);
-
-require_once __DIR__ . '/../_conn.php';
-require_once __DIR__ . '/../_pos.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -16,6 +11,22 @@ function refundItemsRespond(array $payload, int $status = 200): void
     echo json_encode($payload);
     exit;
 }
+
+if (!isLoggedIn()) {
+    refundItemsRespond(['error' => 'Your session has expired. Sign in again to continue.'], 401);
+}
+if (isIdleTooLong()) {
+    destroyAppSession($_SESSION['last_activity'] ?? null);
+    refundItemsRespond(['error' => 'Your session has expired. Sign in again to continue.'], 401);
+}
+$role = $_SESSION['role'];
+if (!in_array($role, ['manager', 'cashier'], true)) {
+    refundItemsRespond(['error' => 'You are not authorized to load sale details.'], 403);
+}
+$_SESSION['last_activity'] = time();
+
+require_once __DIR__ . '/../_conn.php';
+require_once __DIR__ . '/../_pos.php';
 
 $saleId = filter_var($_GET['sale_id'] ?? null, FILTER_VALIDATE_INT);
 if ($saleId === false || $saleId < 1) {
