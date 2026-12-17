@@ -211,6 +211,21 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
     border-radius: .9rem;
 }
 
+.refund-modal-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.refund-modal-form .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
 .modal-header,
 .modal-footer {
     border-color: var(--tr-line);

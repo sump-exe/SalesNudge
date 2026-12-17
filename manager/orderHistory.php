@@ -348,7 +348,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
         <div class="modal fade" id="refundModal" tabindex="-1" aria-labelledby="refundModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                 <div class="modal-content">
-                    <form method="POST" action="../cashier/refunds.php" id="refund-form" data-refund-items-url="../cashier/refund_items.php">
+                    <form method="POST" action="../cashier/refunds.php" id="refund-form" class="refund-modal-form" data-refund-items-url="../cashier/refund_items.php">
                         <input type="hidden" name="csrf_token" value="<?= orderHistoryEscape($csrfToken) ?>">
                         <input type="hidden" name="action" value="refund">
                         <input type="hidden" name="refund_items" id="refund-items-json">
