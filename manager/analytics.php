@@ -295,6 +295,20 @@ if ($isAllTime) {
 }
 
 $chartScale = $maxRevenue > 0 ? $maxRevenue : 1.0;
+$trendCount = count($trend);
+$chartWidth = max($trendCount * 48, 480);
+$chartPoints = [];
+$chartFirstX = null;
+$chartLastX = null;
+foreach ($trend as $index => $day) {
+    $x = ($index + 0.5) * ($chartWidth / max($trendCount, 1));
+    $y = 12 + (1 - ($day['revenue'] / $chartScale)) * 156;
+    $x = number_format($x, 2, '.', '');
+    $y = number_format($y, 2, '.', '');
+    $chartPoints[] = $x . ',' . $y;
+    $chartFirstX = $chartFirstX ?? $x;
+    $chartLastX = $x;
+}
 $chartLabelInterval = $isAllTime
     ? max(1, (int) ceil(count($trend) / 12))
     : ($periodDays <= 7 ? 1 : ($periodDays <= 30 ? 5 : 14));
@@ -550,21 +564,39 @@ $csrfToken = $_SESSION['manager_csrf_token'];
                         <span class="small text-secondary">Peak: ₱<?= analyticsMoney($maxRevenue) ?></span>
                     </div>
                     <div class="analytics-chart-scroll" tabindex="0" role="region" aria-label="<?= $isAllTime ? 'Monthly' : 'Daily' ?> revenue chart. Scroll horizontally to view every period.">
-                        <div class="analytics-chart" role="img" aria-label="<?= $isAllTime ? 'Monthly' : 'Daily' ?> sales revenue over the selected reporting period">
+                        <div class="analytics-chart" style="min-width: <?= $chartWidth ?>px" role="img" aria-label="<?= $isAllTime ? 'Monthly' : 'Daily' ?> sales revenue over the selected reporting period">
+                            <svg class="analytics-chart-line" viewBox="0 0 <?= $chartWidth ?> 180" preserveAspectRatio="none" aria-hidden="true">
+                                <defs>
+                                    <linearGradient id="analytics-chart-area" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#9E2A1F" stop-opacity=".12" />
+                                        <stop offset="100%" stop-color="#9E2A1F" stop-opacity=".015" />
+                                    </linearGradient>
+                                </defs>
+                                <?php if ($chartPoints): ?>
+                                    <polygon class="analytics-chart-area" points="<?= implode(' ', $chartPoints) ?> <?= $chartLastX ?>,168 <?= $chartFirstX ?>,168" />
+                                <?php endif; ?>
+                                <?php foreach ([12, 51, 90, 129, 168] as $gridY): ?>
+                                    <line class="analytics-chart-gridline" x1="0" y1="<?= $gridY ?>" x2="<?= $chartWidth ?>" y2="<?= $gridY ?>" />
+                                <?php endforeach; ?>
+                                <?php if ($chartPoints): ?>
+                                    <polyline class="analytics-chart-series" points="<?= implode(' ', $chartPoints) ?>" />
+                                    <?php foreach ($trend as $index => $day): ?>
+                                        <?php
+                                        $pointX = ($index + 0.5) * ($chartWidth / max($trendCount, 1));
+                                        $pointY = 12 + (1 - ($day['revenue'] / $chartScale)) * 156;
+                                        ?>
+                                        <circle class="analytics-chart-point" cx="<?= number_format($pointX, 2, '.', '') ?>" cy="<?= number_format($pointY, 2, '.', '') ?>" r="3.5">
+                                            <title><?= analyticsEscape($day['date']->format($isAllTime ? 'M Y' : 'M j, Y')) ?>: ₱<?= analyticsMoney($day['revenue']) ?> revenue, <?= number_format($day['sale_count']) ?> sales</title>
+                                        </circle>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </svg>
+                            <div class="analytics-chart-labels" style="grid-template-columns: repeat(<?= max($trendCount, 1) ?>, minmax(0, 1fr))">
                             <?php foreach ($trend as $index => $day): ?>
-                                <?php
-                                $barHeight = $day['revenue'] > 0
-                                    ? number_format(($day['revenue'] / $chartScale) * 100, 4, '.', '')
-                                    : '0';
-                                $showDateLabel = $index % $chartLabelInterval === 0 || $index === count($trend) - 1;
-                                ?>
-                                <div class="analytics-chart-column" title="<?= analyticsEscape($day['date']->format($isAllTime ? 'M Y' : 'M j, Y')) ?>: ₱<?= analyticsMoney($day['revenue']) ?> revenue, <?= number_format($day['sale_count']) ?> sales">
-                                    <div class="analytics-chart-plot">
-                                        <div class="analytics-chart-bar" style="height: <?= $barHeight ?>%; animation-delay: <?= min($index * 0.025, 0.6) ?>s" aria-hidden="true"></div>
-                                    </div>
-                                    <span class="analytics-chart-label"><?= $showDateLabel ? analyticsEscape($day['date']->format($isAllTime ? 'M y' : 'M j')) : '&nbsp;' ?></span>
-                                </div>
+                                <?php $showDateLabel = $index % $chartLabelInterval === 0 || $index === $trendCount - 1; ?>
+                                <span class="analytics-chart-label"><?= $showDateLabel ? analyticsEscape($day['date']->format($isAllTime ? 'M y' : 'M j')) : '&nbsp;' ?></span>
                             <?php endforeach; ?>
+                            </div>
                         </div>
                     </div>
                     <details class="analytics-data-disclosure mt-3">

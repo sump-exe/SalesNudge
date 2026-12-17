@@ -148,43 +148,53 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
 }
 
 .analytics-chart {
-    display: grid;
-    grid-auto-columns: minmax(2rem, 1fr);
-    grid-auto-flow: column;
-    gap: .35rem;
+    display: block;
     min-width: 100%;
-    height: 13rem;
-    align-items: stretch;
 }
 
-.analytics-chart-column {
-    display: flex;
-    min-width: 2rem;
-    flex-direction: column;
-    justify-content: flex-end;
-    text-align: center;
-}
-
-.analytics-chart-plot {
-    display: flex;
-    flex: 1;
-    align-items: flex-end;
-    border-bottom: 1px solid var(--tr-line);
-    background: linear-gradient(to bottom, transparent 49.5%, rgba(123, 30, 18, .06) 50%, transparent 50.5%);
-}
-
-.analytics-chart-bar {
+.analytics-chart-line {
+    display: block;
     width: 100%;
-    min-height: 0;
-    border-radius: .3rem .3rem 0 0;
-    background: linear-gradient(180deg, var(--tr-gold), var(--tr-red));
+    height: 13.5rem;
+}
+
+.analytics-chart-gridline {
+    stroke: var(--tr-line);
+    stroke-width: 1;
+}
+
+.analytics-chart-area {
+    fill: url(#analytics-chart-area);
+}
+
+.analytics-chart-series {
+    fill: none;
+    stroke: var(--tr-red);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+}
+
+.analytics-chart-point {
+    fill: var(--tr-gold);
+    stroke: #fff;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+.analytics-chart-labels {
+    display: grid;
 }
 
 .analytics-chart-label {
+    overflow: hidden;
     min-height: 1.4rem;
     padding-top: .2rem;
     color: var(--bs-secondary-color);
     font-size: .7rem;
+    text-align: center;
+    text-overflow: clip;
     white-space: nowrap;
 }
 
@@ -593,22 +603,7 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
 }
 
 .analytics-chart {
-    height: 15rem;
-}
-
-.analytics-chart-plot {
-    border-bottom-color: #dfc7a8;
-    background: repeating-linear-gradient(to bottom, transparent 0, transparent 24%, rgba(123, 30, 18, .045) 25%);
-}
-
-.analytics-chart-bar {
-    transform-origin: bottom;
-    animation: analytics-bar-in .75s cubic-bezier(.2, .75, .3, 1) both;
-    transition: filter .2s ease;
-}
-
-.analytics-chart-column:hover .analytics-chart-bar {
-    filter: saturate(1.35) brightness(1.04);
+    min-width: 100%;
 }
 
 .analytics-data-table {
@@ -629,11 +624,6 @@ h1, h2, h3, h4, h5, .navbar-brand, .modal-title {
 @keyframes analytics-rise {
     from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes analytics-bar-in {
-    from { transform: scaleY(.08); }
-    to { transform: scaleY(1); }
 }
 
 @keyframes analytics-float {
