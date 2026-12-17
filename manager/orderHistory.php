@@ -383,7 +383,7 @@ $queryForPage = static function (int $targetPage) use ($search): string {
         </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    <script src="../cashier/refunds.js"></script>
+    <script src="../cashier/refunds.js?v=<?= filemtime(__DIR__ . '/../cashier/refunds.js') ?>"></script>
     <script>
         (() => {
             const form = document.querySelector('.order-search');

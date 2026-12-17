@@ -110,8 +110,20 @@
 
                 const description = document.createElement('span');
                 description.className = 'flex-grow-1';
-                description.textContent = item.name + ' · ₱' + Number(item.unit_price).toFixed(2)
-                    + ' each · ' + item.remaining_quantity + ' available';
+
+                const name = document.createElement('span');
+                name.className = 'd-block';
+                name.textContent = item.name;
+
+                const unitPrice = document.createElement('span');
+                unitPrice.className = 'd-block text-secondary small';
+                unitPrice.textContent = '₱' + Number(item.unit_price).toFixed(2) + ' each';
+
+                const available = document.createElement('strong');
+                available.className = 'd-block';
+                available.textContent = item.remaining_quantity + ' available';
+
+                description.append(name, unitPrice, available);
 
                 const quantity = document.createElement('input');
                 quantity.type = 'number';
