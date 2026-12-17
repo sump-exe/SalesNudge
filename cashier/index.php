@@ -204,7 +204,7 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../styles.css?v=<?= filemtime(__DIR__ . '/../styles.css') ?>">
     <title>Point of Sale</title>
 </head>
 <body>
@@ -306,7 +306,18 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
                         </div>
                         <div class="card-body">
                             <div id="empty-cart" class="text-center text-secondary py-4">Select menu items to start a sale.</div>
-                            <div id="cart-items" class="mb-3"></div>
+                            <div id="cart-items" class="mb-3">
+                                <table class="table table-sm mb-0 cart-items-table">
+                                    <thead class="visually-hidden">
+                                        <tr>
+                                            <th scope="col">Item</th>
+                                            <th scope="col">Quantity</th>
+                                            <th scope="col">Line total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cart-items-list"></tbody>
+                                </table>
+                            </div>
                             <hr>
                             <div class="d-flex justify-content-between fs-5 mb-3">
                                 <span>Total</span><strong id="cart-total">$0.00</strong>
@@ -338,6 +349,6 @@ $products = $productsResult->fetch_all(MYSQLI_ASSOC);
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    <script src="pos.js"></script>
+    <script src="pos.js?v=<?= filemtime(__DIR__ . '/pos.js') ?>"></script>
 </body>
 </html>

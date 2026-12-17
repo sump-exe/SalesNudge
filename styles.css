@@ -714,6 +714,10 @@ body { background: var(--tr-cream); }
 .product-card { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
 .product-card:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1rem #00000014; }
 .cart-panel { position: sticky; top: 1rem; }
+.cart-items-table { width: 100%; }
+.cart-items-table td { vertical-align: middle; }
+.cart-item-quantity-cell { width: 1%; text-align: center; white-space: nowrap; }
+.cart-item-total-cell { width: 1%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cart-item-name { min-width: 0; overflow-wrap: anywhere; }
 .pos-search { max-width: 16rem; }
 .cash-payment { max-width: 18rem; }
@@ -819,11 +823,6 @@ body { background: var(--tr-cream); }
     @media (max-height: 480px) and (orientation: landscape) {
         .cart-panel { max-height: 100vh; max-height: 100dvh; border-radius: .75rem .75rem 0 0; }
     }
-
-    /* Pangalan sa taas, quantity at amount sa baba, para hindi sumikip */
-    #cart-items > div { flex-wrap: wrap; }
-    #cart-items .cart-item-name { flex: 1 1 100%; }
-    #cart-items > div > strong { margin-left: auto; }
 
     /* Mas malalaking button para madaling pindutin */
     .cart-panel .btn-group-sm > .btn { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.15rem; }

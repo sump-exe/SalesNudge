@@ -2,7 +2,7 @@
     const cart = new Map();
     const productButtons = document.querySelectorAll('[data-product-id]');
     const productSearchEmpty = document.getElementById('product-search-empty');
-    const cartItems = document.getElementById('cart-items');
+    const cartItems = document.getElementById('cart-items-list');
     const emptyCart = document.getElementById('empty-cart');
     const cartTotal = document.getElementById('cart-total');
     const amountPaid = document.getElementById('amount-paid');
@@ -68,11 +68,10 @@
             const lineCents = item.priceCents * item.quantity;
             totalCents += lineCents;
 
-            const row = document.createElement('div');
-            row.className = 'd-flex align-items-center gap-2 py-2 border-bottom';
+            const row = document.createElement('tr');
 
-            const name = document.createElement('div');
-            name.className = 'cart-item-name flex-grow-1';
+            const name = document.createElement('td');
+            name.className = 'cart-item-name';
             name.textContent = item.name;
 
             const quantity = document.createElement('div');
@@ -132,11 +131,17 @@
 
             quantity.append(decrease, count, increase);
 
-            const lineAmount = document.createElement('strong');
-            lineAmount.className = 'text-nowrap';
-            lineAmount.textContent = formatMoney(lineCents);
+            const quantityCell = document.createElement('td');
+            quantityCell.className = 'cart-item-quantity-cell';
+            quantityCell.append(quantity);
 
-            row.append(name, quantity, lineAmount);
+            const lineTotalCell = document.createElement('td');
+            lineTotalCell.className = 'cart-item-total-cell';
+            const lineTotal = document.createElement('strong');
+            lineTotal.textContent = formatMoney(lineCents);
+            lineTotalCell.append(lineTotal);
+
+            row.append(name, quantityCell, lineTotalCell);
             cartItems.append(row);
         }
 
